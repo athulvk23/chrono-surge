@@ -115,6 +115,7 @@ html, body {
   justify-content: space-between;
   align-items: flex-start;
   gap: 15px;
+  padding-right: 90px; /* keep pause clear of fixed sound/fullscreen tools */
 }
 
 .hud-box {
