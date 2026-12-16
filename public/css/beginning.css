@@ -115,9 +115,9 @@
 /* --- SYNC PILL & STATUS NOTIFIER --- */
 .sync-pill {
   position: fixed;
-  top: 14px;
-  right: 18px;
-  z-index: 100;
+  bottom: 10px;
+  right: 14px;
+  z-index: 100; pointer-events: none; opacity: 0.8;
   font-family: var(--font-mono);
   font-size: 0.7rem;
   letter-spacing: 0.08em;
