@@ -1714,3 +1714,10 @@ body.high-contrast .skin-row {
   box-shadow: 0 0 8px rgba(0, 240, 255, 0.2);
 }
 
+
+/* Touch HUD: keep overlays clear of the on-screen controls. */
+@media (pointer: coarse) {
+  .sync-pill { display: none; }
+  #hud-right-tray { display: none !important; }
+  .hud-top { padding-right: 120px !important; }
+}
