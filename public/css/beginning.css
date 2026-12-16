@@ -126,7 +126,6 @@
   background: rgba(5, 8, 16, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.15);
   color: #8fa0b5;
-  pointer-events: auto;
   transition: all 0.2s ease;
   backdrop-filter: blur(8px);
 }
@@ -1717,7 +1716,8 @@ body.high-contrast .skin-row {
 
 /* Touch HUD: keep overlays clear of the on-screen controls. */
 @media (pointer: coarse) {
-  .sync-pill { display: none; }
+  /* Hide the save pill only while the in-game HUD is up (it sits on Overdrive). */
+  body:has(#hud:not(.hidden)) .sync-pill { display: none; }
   #hud-right-tray { display: none !important; }
   .hud-top { padding-right: 120px !important; }
 }
