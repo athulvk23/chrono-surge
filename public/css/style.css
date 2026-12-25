@@ -221,6 +221,7 @@ input[type=range], input[type=checkbox] { accent-color: var(--brass); }
 .combo-callout.pop #combo-count { animation: pop .28s cubic-bezier(.2, .8, .3, 1.4); } @keyframes pop { from { transform: scale(1.7); color: #fff; } }
 .combo-word { margin-left: 8px; font: 700 1.15rem var(--display); } .combo-track { width: 150px; height: 5px; margin: 8px 0 0 auto; } #combo-time { height: 100%; background: var(--brass); margin-left: auto; }
 .callout { position: absolute; top: 24%; left: 0; right: 0; text-align: center; opacity: 0; font: 800 clamp(2.4rem, 7vw, 5rem)/1 var(--display); letter-spacing: -.03em; text-transform: uppercase; text-shadow: 0 0 40px var(--hot), 0 0 12px var(--hot); }
+.callout small { display: block; margin-top: 6px; font-size: .45em; color: var(--brass); letter-spacing: 0; }
 .callout.go { animation: callout 1.15s cubic-bezier(.15, .9, .25, 1); } @keyframes callout { 0% { opacity: 0; transform: scale(2.4) skewX(-12deg); } 14% { opacity: 1; transform: scale(1) skewX(-6deg); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(.96) skewX(-6deg) translateY(-14px); } }
 .hud-bottom { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 220px minmax(0, 500px) 220px; justify-content: space-between; align-items: end; gap: 24px; }
 .vitals { display: grid; gap: 8px; } .meter-header { display: flex; justify-content: space-between; gap: 6px; font-size: .86rem; line-height: 1.5; } .meter-val { font-weight: 600; }

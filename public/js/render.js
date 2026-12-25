@@ -598,11 +598,15 @@ ChronoGame.prototype.renderFeedback = function () {
   const el = this._fx, p = this.player, f = this._was || (this._was = {});
   if (!p) return;
   if (f.player !== p) { Object.assign(f, { player: p, combo: 0, rank: 'D', body: p.hp + p.shield, level: this.level, score: 0 }); el.callout.classList.remove('go'); }
-  const call = text => { el.callout.textContent = text; replay(el.callout, 'go'); };
+  const call = (text, sub = '') => { el.callout.innerHTML = `${text}<small>${sub}</small>`; replay(el.callout, 'go'); };
   if (this.combo > f.combo) {
     replay(el['combo-callout'], 'pop');
     const hit = Object.keys(CHAINS).filter(n => f.combo < n && this.combo >= n).pop();
     if (hit) call(CHAINS[hit]);
+  }
+  if (this.multiKill) {
+    const { kills, bonus } = this.multiKill; this.multiKill = null;
+    call(['Double kill', 'Triple kill', 'Quad kill'][kills - 2] || 'Massacre', `+${bonus.toLocaleString()}`);
   }
   if (RANKS.indexOf(this.styleRank) > RANKS.indexOf(f.rank) && this.styleRank !== 'C') call(`Rank ${this.styleRank}`);
   if (p.hp + p.shield < f.body - 1) replay(el.hurt, 'hit');
@@ -613,7 +617,7 @@ ChronoGame.prototype.renderFeedback = function () {
     el['hud-score'].textContent = f.score.toLocaleString();
   }
   f.combo = this.combo; f.rank = this.styleRank; f.body = p.hp + p.shield; f.level = this.level;
-  el['combo-time'].style.width = `${Math.max(0, this.comboTimer / 2.5) * 100}%`; // a chain lasts 2.5 s
+  el['combo-time'].style.width = `${Math.max(0, this.comboTimer / COMBO_TIME) * 100}%`;
   el['wave-fill'].style.width = `${this.waveProgress() * 100}%`;
   el['xp-fill'].style.width = `${Math.min(100, (this.xp / this.xpNeeded) * 100)}%`;
   el['run-level'].textContent = `Level ${this.level}`;

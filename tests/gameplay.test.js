@@ -514,3 +514,15 @@ test('A new run or training never inherits enemies queued by the last run', () =
   const start = src.slice(src.indexOf('  startNewGame('), src.indexOf('  startTutorialSequence() {'));
   assert.match(start, /this\.pendingSpawns = 0;/);
 });
+
+test('Enemies are not damage sponges: slashes needed when each type first appears', () => {
+  const { Enemy, PlayerVessel } = require('../public/js/entities.js');
+  const DifficultyDirector = require('../public/js/difficulty.js');
+  const slash = new PlayerVessel(0, 0).sliceDamage;
+  const needed = (type, wave) => Math.ceil(new Enemy(0, 0, type, wave).hp * (type === 'boss' ? 1 : DifficultyDirector.getWaveConfig(wave).hpMult) / slash);
+  assert.strictEqual(needed('hunter', 1), 1);
+  assert.strictEqual(needed('orbiter', 4), 1);
+  assert.ok(needed('dasher', 6) <= 3, `Dasher takes ${needed('dasher', 6)}`);
+  assert.ok(needed('phantom', 9) <= 2, `Phantom takes ${needed('phantom', 9)}`);
+  assert.ok(needed('boss', 10) <= 25, `Boss takes ${needed('boss', 10)}`);
+});

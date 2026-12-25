@@ -13,6 +13,10 @@ function createSeededRandom(seedInt) {
   };
 }
 
+const COMBO_TIME = 3;       // seconds a chain lasts without a kill
+const KILL_ENERGY = 8;      // time energy won back per kill, so good slashes lead into more slashes
+const LEVEL_SLASH_BONUS = 1.05;
+
 const TUTORIAL_STEPS = [
   {
     id: 1,
@@ -282,6 +286,7 @@ class ChronoGame {
     this.pendingSpawns = 0; // enemies still queued by the last run must not join this one
     this.waveTotalEnemies = 0;
     this.spawnTimer = 0;
+    this.multiKill = null;
 
     this.xp = 0;
     this.xpNeeded = 10;
@@ -800,6 +805,7 @@ class ChronoGame {
     window.particles.addTrauma(0.2);
 
     let slicedCountThisDash = 0;
+    const killsBefore = this.runKills;
     const sliceWidth = this.player.sliceWidth;
     const isCrit = Math.random() < (this.player.critChance || 0.06);
     const baseSlice = this.player.sliceDamage * (isCrit ? 1.6 : 1);
@@ -899,6 +905,8 @@ class ChronoGame {
       }
     });
 
+    this.rewardMultiKill(this.runKills - killsBefore);
+
     if (this.player.augments.quantumEcho && slicedCountThisDash > 0) {
       this.delayedEchos.push({
         segments: JSON.parse(JSON.stringify(segments)),
@@ -939,13 +947,25 @@ class ChronoGame {
     });
   }
 
+  // Several kills with one move pay far more than the same kills one by one
+  rewardMultiKill(kills) {
+    if (kills < 2) return;
+    const bonus = Math.round(100 * kills * kills * this.styleMultiplier);
+    this.score += bonus;
+    this.addStylePoints(60 * kills);
+    this.multiKill = { kills, bonus }; // announced by renderFeedback()
+    window.particles.triggerHitStop(Math.min(0.12, 0.03 * kills));
+    window.particles.addTrauma(Math.min(0.6, 0.12 * kills));
+  }
+
   handleEnemyKill(enemy, sliceAngle) {
     if (this.player.augments.chronoEdge && this.player.isSlowMo) {
       this.player.chronoEnergy = Math.min(this.player.maxChronoEnergy, this.player.chronoEnergy + 3 * this.player.augments.chronoEdge);
     }
     this.combo++;
     this.runKills++;
-    this.comboTimer = 2.5;
+    this.comboTimer = COMBO_TIME;
+    this.player.chronoEnergy = Math.min(this.player.maxChronoEnergy, this.player.chronoEnergy + KILL_ENERGY);
     if (this.combo > this.runMaxCombo) this.runMaxCombo = this.combo;
 
     window.chronoAudio.playComboChord(this.combo);
@@ -1110,6 +1130,7 @@ class ChronoGame {
     window.particles.isOverdriveVisuals = false;
 
     let detonatedCount = 0;
+    const killsBefore = this.runKills;
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const enemy = this.enemies[i];
       if (enemy.isMarkedByOverdrive && !enemy.isDead) {
@@ -1128,6 +1149,7 @@ class ChronoGame {
       }
     }
 
+    this.rewardMultiKill(this.runKills - killsBefore);
     if (detonatedCount > 0) {
       window.chronoAudio.playOverdriveDetonation(detonatedCount);
       window.particles.triggerHitStop(0.1);
@@ -1214,9 +1236,10 @@ class ChronoGame {
       this.score += 100 * this.level;
       if (this.player) {
         this.player.shield = Math.min(this.player.maxShield, this.player.shield + 20);
+        this.player.sliceDamage *= LEVEL_SLASH_BONUS;
       }
       if (window.particles && typeof window.particles.addFloatingText === 'function') {
-        window.particles.addFloatingText(this.player ? this.player.x : this.width / 2, (this.player ? this.player.y : this.height / 2) - 45, `LEVEL UP! [LVL ${this.level}]`, '#2ff3ff', 20, true);
+        window.particles.addFloatingText(this.player ? this.player.x : this.width / 2, (this.player ? this.player.y : this.height / 2) - 45, `LEVEL ${this.level}: SLASH +5%`, '#2ff3ff', 20, true);
       }
       if (window.chronoAudio && typeof window.chronoAudio.playLevelUp === 'function') {
         window.chronoAudio.playLevelUp();

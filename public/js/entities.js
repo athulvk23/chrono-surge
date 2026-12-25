@@ -425,12 +425,13 @@ class Enemy {
     this.overdriveDamageAccum = 0;
     this.overdriveSliceAngle = 0;
 
+    // Health is set against a 130-damage slash: Hunters die in one, big enemies in two or three.
     switch (type) {
       case 'hunter':
       case 'glider':
         this.type = 'hunter';
         this.radius = 14;
-        this.hp = 70 + wave * 10;
+        this.hp = 45 + wave * 5;
         this.maxHp = this.hp;
         this.speed = 170 + Math.min(80, wave * 5);
         this.color = '#ff3d7f';
@@ -441,7 +442,7 @@ class Enemy {
       case 'sniper':
         this.type = 'orbiter';
         this.radius = 18;
-        this.hp = 110 + wave * 15;
+        this.hp = 70 + wave * 7;
         this.maxHp = this.hp;
         this.speed = 90;
         this.color = '#ffd23e';
@@ -455,7 +456,7 @@ class Enemy {
       case 'juggernaut':
         this.type = 'dasher';
         this.radius = 28;
-        this.hp = 320 + wave * 45;
+        this.hp = 150 + wave * 14;
         this.maxHp = this.hp;
         this.speed = 70;
         this.color = '#ff6a1f';
@@ -465,7 +466,7 @@ class Enemy {
 
       case 'phantom':
         this.radius = 20;
-        this.hp = 125 + wave * 18;
+        this.hp = 80 + wave * 8;
         this.maxHp = this.hp;
         this.speed = 130 + Math.min(100, wave * 4);
         this.color = '#a55cff';
@@ -477,7 +478,7 @@ class Enemy {
       case 'boss':
         this.isBoss = true;
         this.radius = 52;
-        this.hp = 2400 + wave * 600;
+        this.hp = 1400 + wave * 160;
         this.maxHp = this.hp;
         this.speed = 85;
         this.color = '#ff3d7f';
