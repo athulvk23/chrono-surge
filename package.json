@@ -8,6 +8,6 @@
     "test": "node --test tests/*.test.js"
   },
   "keywords": ["game", "cyberpunk", "arcade", "roguelite", "kinetic"],
-  "author": "Antigravity Game Studios",
+  "author": "Athul Viswakumar",
   "license": "MIT"
 }
