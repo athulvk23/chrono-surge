@@ -1856,7 +1856,7 @@ class ChronoGame {
     const empReady = this.player.chronoEnergy >= this.player.empCost;
     const empPct = Math.min(100, (this.player.chronoEnergy / this.player.empCost) * 100);
     this.empFill.style.width = `${empPct}%`;
-    this.empValue.textContent = empReady ? 'READY [R-CLICK]' : `${Math.round(this.player.chronoEnergy)}/35`;
+    this.empValue.textContent = empReady ? (this.isMobile ? 'READY [TAP]' : 'READY [R-CLICK]') : `${Math.round(this.player.chronoEnergy)}/35`;
 
     const odPct = this.player.isOverdrive
       ? Math.max(0, (this.player.overdriveTimer / this.player.overdriveDuration) * 100)
@@ -1912,7 +1912,7 @@ class ChronoGame {
 
     window.particles.render(ctx, this.width, this.height, this.player ? this.player.x : 0, this.player ? this.player.y : 0);
 
-    this.renderRadar(ctx);
+    if (this.state === 'PLAYING' || this.state === 'PAUSED') this.renderRadar(ctx);
     ctx.restore();
   }
 
@@ -1954,7 +1954,10 @@ class ChronoGame {
 
   renderRadar(ctx) {
     if (!this.player) return;
-    const r = 58, cx = this.width - r - 24, cy = this.height - r - 115;
+    const r = this.isMobile ? 40 : 58;
+    // On touch, keep the radar clear of the right-hand action buttons.
+    const cx = this.isMobile ? this.width - r - 170 : this.width - r - 24;
+    const cy = this.isMobile ? r + 70 : this.height - r - 115;
     ctx.save();
     ctx.globalAlpha = 0.85;
     ctx.fillStyle = 'rgba(3,10,22,0.78)';
