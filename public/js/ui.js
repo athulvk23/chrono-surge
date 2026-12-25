@@ -28,8 +28,8 @@
     openPanel(id, returnTo = 'screen-title') {
       this.hide(returnTo);
       this.screenStack.push(returnTo);
+      this.show(id); // shown first: the Armory preview only runs on a visible screen
       this.renderPanel(id);
-      this.show(id);
     },
     closePanel(id) {
       this.hide(id);
@@ -106,16 +106,31 @@
     $('title-total-slices').textContent = (p.totalSlices || 0).toLocaleString();
     $('menu-name').textContent = p.displayName;
     $('menu-level').textContent = `Level ${p.level}, ${p.shards.toLocaleString()} shards`;
-    const skin = prog().getEquippedSkinDef();
-    const av = $('menu-avatar');
-    av.style.setProperty('--skin', skin.primary);
-    av.style.setProperty('--skin2', skin.secondary);
+    const base = 120 * (p.level - 1) ** 2, next = 120 * p.level ** 2; // XP bounds of this level, as in progression.js
+    $('level-fill').style.width = `${Math.max(0, Math.min(100, ((p.xp - base) / (next - base)) * 100))}%`;
+    // Always show the closest thing left to unlock
+    const goal = window.SKIN_CATALOG.filter(s => !p.unlockedSkins.includes(s.id)).sort((a, b) => a.cost - b.cost)[0];
+    document.querySelectorAll('[data-goal]').forEach(el => {
+      el.innerHTML = !goal ? '' : p.shards >= goal.cost
+        ? `<div class="op-line"><span><b>${esc(goal.name.toLowerCase())}</b> is ready to unlock in the Armory</span></div>`
+        : `<div class="op-line"><span>Next ship: <b>${esc(goal.name.toLowerCase())}</b></span><span>${p.shards} / ${goal.cost} shards</span></div><div class="goal-track"><div style="width:${(p.shards / goal.cost) * 100}%"></div></div>`;
+    });
     document.querySelectorAll('[data-shards]').forEach(el => el.textContent = `${p.shards.toLocaleString()} shards`);
     document.querySelectorAll('.core-card').forEach(c => c.classList.toggle('active', c.dataset.core === p.equippedCore));
     applyDisplaySettings();
     window.drawPortraits();
   }
   window.refreshAllMetaUI = refreshAllMetaUI;
+
+  window.countUp = function (id, to) {
+    const el = $(id), start = performance.now();
+    if (prog().profile.settings.reducedMotion || !to) { el.textContent = to.toLocaleString(); return; }
+    (function step(now) {
+      const t = Math.min(1, Math.max(0, now - start) / 900);
+      el.textContent = Math.round(to * (1 - (1 - t) ** 3)).toLocaleString();
+      if (t < 1) requestAnimationFrame(step);
+    })(start);
+  };
 
   // ---------- armory ----------
   let previewSkinId = null;
@@ -276,7 +291,7 @@
       const me = prog().profile.displayName;
       const fmtT = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
       body.innerHTML = `<table class="lb-table"><thead><tr><th>#</th><th>Pilot</th><th>Score</th><th>Wave</th><th>Time</th><th>Style</th></tr></thead><tbody>${
-        data.entries.map(e => `<tr class="${e.displayName === me ? 'me' : ''}"><td>${e.rank}</td><td><span class="lb-dot" style="--c:${(window.SKIN_CATALOG.find(s => s.id === e.skinId) || {}).primary || '#79e6d0'}"></span>${esc(e.displayName)}</td><td>${e.score.toLocaleString()}</td><td>${e.wave}</td><td>${fmtT(e.survivalTime)}</td><td>${esc(e.styleRank)}</td></tr>`).join('')
+        data.entries.map(e => `<tr class="${e.displayName === me ? 'me' : ''}"><td>${e.rank}</td><td><span class="lb-dot" style="--c:${(window.SKIN_CATALOG.find(s => s.id === e.skinId) || {}).primary || '#2ff3ff'}"></span>${esc(e.displayName)}</td><td>${e.score.toLocaleString()}</td><td>${e.wave}</td><td>${fmtT(e.survivalTime)}</td><td>${esc(e.styleRank)}</td></tr>`).join('')
       }</tbody></table>`;
     } catch (e) {
       // Direct Supabase Query or Honest Local History Fallback (Zero fake bots)
@@ -298,8 +313,8 @@
         $('lb-next').disabled = true;
         const me = prog().profile.displayName;
         body.innerHTML = `<table class="lb-table"><thead><tr><th>#</th><th>Pilot</th><th>Score</th><th>Wave</th><th>Time</th><th>Style</th></tr></thead><tbody>${
-          entries.map(e => `<tr class="${e.displayName === me ? 'me' : ''}"><td>${e.rank}</td><td><span class="lb-dot" style="--c:${(window.SKIN_CATALOG.find(s => s.id === e.skinId) || {}).primary || '#79e6d0'}"></span>${esc(e.displayName)}</td><td>${e.score.toLocaleString()}</td><td>${e.wave}</td><td>${fmtT(e.survivalTime)}</td><td>${esc(e.styleRank)}</td></tr>`).join('')
-        }</tbody></table><div class="lb-state" style="margin-top:8px;font-size:0.75rem;color:#91a5a4;">From the online leaderboard.</div>`;
+          entries.map(e => `<tr class="${e.displayName === me ? 'me' : ''}"><td>${e.rank}</td><td><span class="lb-dot" style="--c:${(window.SKIN_CATALOG.find(s => s.id === e.skinId) || {}).primary || '#2ff3ff'}"></span>${esc(e.displayName)}</td><td>${e.score.toLocaleString()}</td><td>${e.wave}</td><td>${fmtT(e.survivalTime)}</td><td>${esc(e.styleRank)}</td></tr>`).join('')
+        }</tbody></table><div class="lb-state" style="margin-top:8px;font-size:0.75rem;color:#a3a8d0;">From the online leaderboard.</div>`;
         return;
       }
 
@@ -309,8 +324,8 @@
         const sorted = [...localRuns].sort((a, b) => b.score - a.score).slice(0, 10);
         const me = prog().profile.displayName;
         body.innerHTML = `<table class="lb-table"><thead><tr><th>#</th><th>Pilot</th><th>Score</th><th>Wave</th><th>Time</th><th>Style</th></tr></thead><tbody>${
-          sorted.map((e, idx) => `<tr class="me"><td>${idx + 1}</td><td><span class="lb-dot" style="--c:${(window.SKIN_CATALOG.find(s => s.id === (prog().profile.equippedSkin || 'default_cyan')) || {}).primary || '#79e6d0'}"></span>${esc(me)}</td><td>${e.score.toLocaleString()}</td><td>${e.wave}</td><td>${fmtT(e.survivalTimeSec || e.survivalTime || 0)}</td><td>${esc(e.styleRank || 'B')}</td></tr>`).join('')
-        }</tbody></table><div class="lb-state" style="margin-top:8px;font-size:0.75rem;color:#91a5a4;">Showing runs from this device. The online leaderboard is not available.</div>`;
+          sorted.map((e, idx) => `<tr class="me"><td>${idx + 1}</td><td><span class="lb-dot" style="--c:${(window.SKIN_CATALOG.find(s => s.id === (prog().profile.equippedSkin || 'default_cyan')) || {}).primary || '#2ff3ff'}"></span>${esc(me)}</td><td>${e.score.toLocaleString()}</td><td>${e.wave}</td><td>${fmtT(e.survivalTimeSec || e.survivalTime || 0)}</td><td>${esc(e.styleRank || 'B')}</td></tr>`).join('')
+        }</tbody></table><div class="lb-state" style="margin-top:8px;font-size:0.75rem;color:#a3a8d0;">Showing runs from this device. The online leaderboard is not available.</div>`;
       } else {
         body.innerHTML = `<div class="lb-state">No runs yet. Finish one to see it here.</div>`;
       }

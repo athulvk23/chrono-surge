@@ -2,19 +2,17 @@
    CHRONO SURGE - DRAWING
    Everything seen in the arena is drawn here. This file only reads game
    state: movement, damage and timing live in game.js and entities.js.
-
-   The arena is a rectangular watch dial. Its minute track sits on the real
-   walls, fills as the wave is cleared, and its second hand runs on game
-   time, so it slows down when the player slows time.
+   Bright shapes on a dark field are picked up by renderBloom(), which
+   adds the neon light without any slow per-shape shadows.
    ========================================================= */
 
 const INK = {
-  enamel: '#0d1b21', enamelLight: '#17303a', enamelDark: '#071014',
-  bone: '#f1e7cf', brass: '#c9a35a', mint: '#79e6d0',
-  hot: '#ff5b3a', amber: '#ffb938', violet: '#a58bff', crimson: '#e8344e', sky: '#7fb4e8'
+  enamel: '#070614', enamelLight: '#150f3a', enamelDark: '#05040f',
+  bone: '#ffffff', brass: '#ffd23e', mint: '#2ff3ff', green: '#3dffa2',
+  hot: '#ff3d7f', amber: '#ffd23e', violet: '#a55cff', crimson: '#ff6a1f', sky: '#4d8dff'
 };
 const TAU = Math.PI * 2;
-const DISPLAY_FONT = '"Big Shoulders Display", "Arial Narrow", sans-serif';
+const DISPLAY_FONT = '"Oxanium", "Segoe UI", sans-serif';
 
 const rgbCache = new Map();
 function rgb(hex) {
@@ -50,29 +48,52 @@ function ring(ctx, x, y, r, color, width, from = 0, to = TAU) {
 function line(ctx, x1, y1, x2, y2, color, width) {
   ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
 }
-/* A shape mirrored along its long axis with a lit and a shaded half, like a faceted watch hand. */
-function facet(ctx, half, s, color) {
-  const lower = half.map(([x, y]) => [x, -y]);
-  ctx.lineJoin = 'round';
-  poly(ctx, half.concat(lower.slice().reverse()), s);
-  ctx.strokeStyle = INK.enamelDark; ctx.lineWidth = 5; ctx.stroke();
-  poly(ctx, half, s); ctx.fillStyle = color; ctx.fill();
-  poly(ctx, lower, s); ctx.fillStyle = mix(color, INK.enamelDark, 0.42); ctx.fill();
-}
-function gear(ctx, r, teeth, depth, color, hole) {
-  ctx.beginPath();
-  for (let i = 0; i < teeth; i++) {
-    const a = (i / teeth) * TAU, w = TAU / teeth;
-    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    ctx.lineTo(Math.cos(a + w * 0.36) * r, Math.sin(a + w * 0.36) * r);
-    ctx.lineTo(Math.cos(a + w * 0.5) * (r - depth), Math.sin(a + w * 0.5) * (r - depth));
-    ctx.lineTo(Math.cos(a + w * 0.86) * (r - depth), Math.sin(a + w * 0.86) * (r - depth));
-  }
-  ctx.closePath();
-  if (hole) { ctx.moveTo(hole, 0); ctx.arc(0, 0, hole, 0, TAU, true); }
-  ctx.fillStyle = color; ctx.fill('evenodd');
-}
 
+/* Soft light, drawn from one cached picture per colour. */
+const glowCache = new Map();
+function glow(ctx, x, y, r, color, alpha = 1) {
+  let g = glowCache.get(color);
+  if (!g) {
+    g = document.createElement('canvas'); g.width = g.height = 64;
+    const c = g.getContext('2d'), grad = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, fade(color, 1)); grad.addColorStop(0.25, fade(color, 0.45)); grad.addColorStop(1, fade(color, 0));
+    c.fillStyle = grad; c.fillRect(0, 0, 64, 64); glowCache.set(color, g);
+  }
+  if (!(r > 0) || alpha <= 0) return;
+  const op = ctx.globalCompositeOperation, was = ctx.globalAlpha;
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = was * Math.min(1, alpha);
+  ctx.drawImage(g, x - r, y - r, r * 2, r * 2);
+  ctx.globalCompositeOperation = op; ctx.globalAlpha = was;
+}
+/* Armour plate: dark metal mirrored along the long axis, with a lit neon edge. */
+function hull(ctx, half, s, color, shade = 0.7, edge = 2) {
+  poly(ctx, half.concat(half.map(([x, y]) => [x, -y]).reverse()), s);
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = mix(color, INK.enamelDark, shade); ctx.fill();
+  if (edge) { ctx.strokeStyle = color; ctx.lineWidth = edge; ctx.stroke(); }
+}
+/* The same plate on both sides, not joined in the middle. */
+function pair(ctx, pts, s, color, shade = 0.7, edge = 2) {
+  for (const k of [1, -1]) {
+    poly(ctx, pts.map(([x, y]) => [x, y * k]), s); ctx.lineJoin = 'round';
+    ctx.fillStyle = mix(color, INK.enamelDark, shade); ctx.fill();
+    if (edge) { ctx.strokeStyle = color; ctx.lineWidth = edge; ctx.stroke(); }
+  }
+}
+function plate(ctx, r0, r1, a0, a1, color, shade, edge = 2) {
+  ctx.beginPath(); ctx.arc(0, 0, r1, a0, a1); ctx.arc(0, 0, r0, a1 - 0.06, a0 + 0.06, true); ctx.closePath();
+  ctx.fillStyle = mix(color, INK.enamelDark, shade); ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = edge; ctx.stroke();
+}
+function flame(ctx, x, y, len, width, color) {
+  const flick = 0.82 + Math.random() * 0.36, op = ctx.globalCompositeOperation;
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [k, c, a] of [[1, color, 0.75], [0.55, INK.bone, 0.9]]) {
+    ctx.fillStyle = fade(c, a); ctx.beginPath(); ctx.moveTo(x, y - width * k);
+    ctx.quadraticCurveTo(x - len * k * 0.4, y - width * k * 0.8, x - len * k * flick, y);
+    ctx.quadraticCurveTo(x - len * k * 0.4, y + width * k * 0.8, x, y + width * k); ctx.fill();
+  }
+  ctx.globalCompositeOperation = op;
+}
 /* ---------------- gauge used by menus, cards and achievements ---------------- */
 window.gauge = function (filled, total, size = 56, label = '') {
   const r = 24, gap = total > 1 ? 7 : 0, step = 360 / Math.max(1, total);
@@ -85,92 +106,123 @@ window.gauge = function (filled, total, size = 56, label = '') {
   return `<svg class="gauge" width="${size}" height="${size}" viewBox="0 0 56 56" aria-hidden="true">${arcs}<text x="28" y="35">${label}</text></svg>`;
 };
 
-/* ---------------- arena dial ---------------- */
-/* Where a ray from the centre at angle a meets a w x h rectangle inset by pad. */
-function onRect(a, w, h, pad) {
-  const c = Math.cos(a), s = Math.sin(a), hw = w / 2 - pad, hh = h / 2 - pad;
-  const t = Math.min(Math.abs(c) > 1e-6 ? hw / Math.abs(c) : Infinity, Math.abs(s) > 1e-6 ? hh / Math.abs(s) : Infinity);
-  return [w / 2 + c * t, h / 2 + s * t];
-}
-
-function buildDial(w, h, dpr) {
+/* ---------------- space ---------------- */
+function buildSpace(w, h, dpr) {
   const cv = document.createElement('canvas');
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-  const ctx = cv.getContext('2d');
-  ctx.scale(dpr, dpr);
-  const cx = w / 2, cy = h / 2, far = Math.hypot(w, h) / 2;
-  const g = ctx.createRadialGradient(cx, cy * 0.85, 0, cx, cy, far);
-  g.addColorStop(0, INK.enamelLight); g.addColorStop(0.55, INK.enamel); g.addColorStop(1, INK.enamelDark);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-
-  // Sunburst engraving
-  for (let i = 0; i < 240; i++) {
-    const a = (i / 240) * TAU, r0 = Math.min(w, h) * 0.2;
-    line(ctx, cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * far, cy + Math.sin(a) * far, fade(INK.bone, i % 2 ? 0.014 : 0.03), 1);
+  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+  ctx.fillStyle = INK.enamel; ctx.fillRect(0, 0, w, h);
+  const big = Math.max(w, h);
+  ctx.globalCompositeOperation = 'lighter';
+  // Fixed layout so the sky looks the same every time
+  for (const [x, y, r, c, a] of [[0.12, 0.2, 0.55, '#3b1a9e', 0.42], [0.85, 0.15, 0.5, '#0b4fae', 0.36], [0.7, 0.85, 0.55, '#7a1463', 0.34], [0.3, 0.95, 0.4, '#0a3a7a', 0.34], [0.5, 0.45, 0.35, '#25107a', 0.3]]) {
+    const g = ctx.createRadialGradient(w * x, h * y, 0, w * x, h * y, big * r);
+    g.addColorStop(0, fade(c, a)); g.addColorStop(0.5, fade(c, a * 0.35)); g.addColorStop(1, fade(c, 0));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
   }
-  // Chapter rings
-  const base = Math.min(w, h);
-  ring(ctx, cx, cy, base * 0.2, fade(INK.bone, 0.10), 1);
-  ring(ctx, cx, cy, base * 0.185, fade(INK.bone, 0.05), 1);
-  // Hour numerals, pushed out toward the walls
-  const size = Math.max(54, Math.min(150, base * 0.19));
-  ctx.font = `800 ${size}px ${DISPLAY_FONT}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = fade(INK.bone, 0.055);
-  for (let n = 1; n <= 12; n++) {
-    const [x, y] = onRect((n / 12) * TAU - Math.PI / 2, w, h, size * 0.78);
-    ctx.fillText(String(n), x, y);
-  }
+  ctx.globalCompositeOperation = 'source-over';
+  // A planet low in one corner, lit along its edge
+  const pr = Math.min(w, h) * 0.62, px = w * 0.97, py = h * 1.16;
+  ctx.save(); ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.clip();
+  const p = ctx.createRadialGradient(px + pr * 0.25, py + pr * 0.3, pr * 0.55, px, py, pr);
+  p.addColorStop(0, '#05040f'); p.addColorStop(0.8, '#0a1238'); p.addColorStop(1, '#1d4391');
+  ctx.fillStyle = p; ctx.fillRect(px - pr, py - pr, pr * 2, pr * 2); ctx.restore();
+  ring(ctx, px, py, pr, fade('#7fc4ff', 0.35), 1.5);
   return cv;
 }
+const STARS = Array.from({ length: 150 }, (_, i) => {
+  const f = n => { const v = Math.sin(i * n) * 43758.5453; return v - Math.floor(v); };
+  return { x: f(12.9), y: f(78.2), z: 0.25 + f(37.7) * 0.75, c: ['#ffffff', '#bcd4ff', '#ffc9ee'][i % 3] };
+});
 
-ChronoGame.prototype.dialProgress = function () {
-  if (!this.player || this.state === 'TITLE' || this.state === 'BRIEFING') return 0;
+ChronoGame.prototype.waveProgress = function () {
+  if (!this.player) return 0;
   if (this.isBossWave && this.bossRef) return this.bossRef.isDead ? 1 : 1 - Math.max(0, this.bossRef.hp / this.bossRef.maxHp);
   const left = this.enemies.length + Math.max(0, this.pendingSpawns || 0);
   return this.waveTotalEnemies > 0 ? Math.max(0, Math.min(1, 1 - left / this.waveTotalEnemies)) : 0;
 };
 
-ChronoGame.prototype.renderArena = function (ctx) {
-  const w = this.width, h = this.height, now = performance.now();
-  const fontReady = !document.fonts || document.fonts.check(`800 40px "Big Shoulders Display"`);
-  const key = `${w}x${h}@${this.dpr}${fontReady}`;
-  if (this._dialKey !== key) { this._dial = buildDial(w, h, this.dpr); this._dialKey = key; }
-  // Drawn slightly oversize so screen shake never uncovers an edge
-  ctx.drawImage(this._dial, -18, -18, w + 36, h + 36);
-
-  const step = Math.min(0.1, (now - (this._dialTime || now)) / 1000);
-  this._dialTime = now;
-  const running = this.state === 'PLAYING';
-  const menu = !this.player;
-  const calm = reducedMotion();
-  if (running) this._hand = (this._hand || 0) + step * this.timeScale;
-  else if (menu) this._hand = (this._hand || 0) + step * (calm ? 0.2 : 1);
-
-  const slow = running ? Math.max(0, Math.min(1, (1 - this.timeScale) / 0.88)) : 0;
-  const over = !!this.player?.isOverdrive;
-  if (over) { ctx.fillStyle = fade(INK.brass, 0.10); ctx.fillRect(-18, -18, w + 36, h + 36); }
-  if (slow > 0.02) { ctx.fillStyle = `rgba(4,12,18,${0.34 * slow})`; ctx.fillRect(-18, -18, w + 36, h + 36); }
-
-  // Second hand
-  const cx = w / 2, cy = h / 2, a = (this._hand || 0) * (TAU / 60) - Math.PI / 2;
-  const [hx, hy] = onRect(a, w, h, 34);
-  const hand = slow > 0.02 ? INK.mint : INK.bone, alpha = menu ? 0.2 : 0.09 + slow * 0.22;
-  line(ctx, cx - Math.cos(a) * 46, cy - Math.sin(a) * 46, hx, hy, fade(hand, alpha), 1.5);
-  ring(ctx, cx - Math.cos(a) * 54, cy - Math.sin(a) * 54, 8, fade(hand, alpha), 1.5);
-  disc(ctx, cx, cy, 4, fade(hand, alpha + 0.08));
-
-  // Minute track on the arena walls; lit marks show how much of the wave is cleared
-  const lit = this.dialProgress() * 60;
-  for (let i = 0; i < 60; i++) {
-    const ang = (i / 60) * TAU - Math.PI / 2, hour = i % 5 === 0;
-    const len = (hour ? 18 : 9) + slow * 6;
-    const [x1, y1] = onRect(ang, w, h, 4), [x2, y2] = onRect(ang, w, h, 4 + len);
-    const on = i < lit;
-    line(ctx, x1, y1, x2, y2, on ? (over ? INK.amber : INK.brass) : fade(INK.bone, hour ? 0.34 : 0.17), on ? 3.5 : hour ? 2.5 : 1.25);
+/* A light grid that bends around the ship, blasts and black holes. */
+ChronoGame.prototype.renderGrid = function (ctx, color, alpha) {
+  const w = this.width, h = this.height, gap = this.isMobile ? 60 : 50;
+  const cols = Math.ceil(w / gap) + 1, rows = Math.ceil(h / gap) + 1, ox = (w - (cols - 1) * gap) / 2, oy = (h - (rows - 1) * gap) / 2;
+  const waves = window.particles.shockwaves.slice(-10).concat(window.particles.empFields), p = this.player;
+  const holes = this.arenaAttacks.filter(a => a.type === 'blackHole');
+  const pts = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    let x = ox + c * gap, y = oy + r * gap;
+    if (p) {
+      const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy) || 1, k = 16 * Math.exp(-(d * d) / 16000);
+      x += dx / d * k; y += dy / d * k;
+      for (const s of waves) {
+        const sx = x - s.x, sy = y - s.y, sd = Math.hypot(sx, sy) || 1, off = (sd - s.radius) / 42;
+        if (off > -2.5 && off < 2.5) { const q = 20 * Math.max(0, Math.min(1, s.life)) * Math.exp(-off * off); x += sx / sd * q; y += sy / sd * q; }
+      }
+      for (const a of holes) { const hx = a.x - x, hy = a.y - y, hd = Math.hypot(hx, hy) || 1, q = Math.min(hd * 0.6, 5200 / (hd + 40)); x += hx / hd * q; y += hy / hd * q; }
+    }
+    pts.push(x, y);
   }
-  ctx.strokeStyle = fade(slow > 0.02 ? INK.mint : INK.bone, 0.16 + slow * 0.3); ctx.lineWidth = 1;
-  ctx.strokeRect(3.5, 3.5, w - 7, h - 7);
+  ctx.strokeStyle = fade(color, alpha); ctx.lineWidth = 1; ctx.beginPath();
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const i = (r * cols + c) * 2; c ? ctx.lineTo(pts[i], pts[i + 1]) : ctx.moveTo(pts[i], pts[i + 1]); }
+  for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) { const i = (r * cols + c) * 2; r ? ctx.lineTo(pts[i], pts[i + 1]) : ctx.moveTo(pts[i], pts[i + 1]); }
+  ctx.stroke();
+};
+
+ChronoGame.prototype.renderArena = function (ctx) {
+  const w = this.width, h = this.height, now = performance.now(), key = `${w}x${h}@${this.dpr}`;
+  if (this._spaceKey !== key) { this._space = buildSpace(w, h, this.dpr); this._spaceKey = key; }
+  // Slightly oversize so screen shake never uncovers an edge
+  ctx.drawImage(this._space, -18, -18, w + 36, h + 36);
+
+  const step = Math.min(0.1, (now - (this._skyTime || now)) / 1000); this._skyTime = now;
+  const p = this.player, menu = !p, calm = reducedMotion();
+  const speed = menu ? (calm ? 0.02 : 0.32) : this.state === 'PLAYING' ? 0.035 * this.timeScale : 0;
+  this._sky = (this._sky || 0) + step * speed;
+  const slow = p ? Math.max(0, Math.min(1, (1 - this.timeScale) / 0.88)) : 0, over = !!p?.isOverdrive;
+
+  // Stars drift with the ship; in the menu they stream past
+  ctx.lineCap = 'round';
+  for (const s of STARS) {
+    const x = (((s.x * w - (p ? (p.x - w / 2) * 0.09 * s.z : 0)) % w) + w) % w;
+    const y = (((s.y * h + this._sky * h * s.z - (p ? (p.y - h / 2) * 0.09 * s.z : 0)) % h) + h) % h;
+    line(ctx, x, y, x, y - (menu && !calm ? 26 * s.z * s.z : 0.01), fade(s.c, menu ? 0.1 + s.z * 0.3 : 0.25 + s.z * 0.55), 0.6 + s.z * 1.3);
+  }
+  if (menu) { this.renderHero(ctx, now); return; }
+
+  // Dim the scenery so ships and shots stand out
+  ctx.fillStyle = 'rgba(5,4,15,.38)'; ctx.fillRect(-18, -18, w + 36, h + 36);
+  if (slow > 0.02) { ctx.fillStyle = `rgba(0,20,48,${0.5 * slow})`; ctx.fillRect(-18, -18, w + 36, h + 36); }
+  this.renderGrid(ctx, over ? INK.amber : slow > 0.3 ? INK.mint : '#6a5cff', 0.2 + slow * 0.14 + (over ? 0.1 : 0));
+  ctx.strokeStyle = fade(over ? INK.amber : INK.mint, 0.55); ctx.lineWidth = 2; ctx.strokeRect(2, 2, w - 4, h - 4);
+};
+
+/* The chosen ship, shown large on the main menu */
+ChronoGame.prototype.renderHero = function (ctx, now) {
+  const stage = document.getElementById('hero-stage'), box = stage?.getBoundingClientRect();
+  if (!box || !box.width) return;
+  const r = Math.min(box.width, box.height) * 0.2, x = box.left + box.width / 2, y = box.top + box.height * 0.46 + (reducedMotion() ? 0 : Math.sin(now * 0.0013) * 6);
+  const skin = window.progression.getEquippedSkinDef(), core = window.progression.profile.equippedCore || 'vanguard';
+  glow(ctx, x, y, r * 3.4, skin.primary, 0.22);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2 + (reducedMotion() ? 0 : Math.sin(now * 0.0008) * 0.1));
+  drawShip(ctx, shipShape(skin, core), r, skin, 1); ctx.restore();
+};
+
+/* Bright areas bleed light: shrink the frame, deepen its darks, add it back enlarged. */
+ChronoGame.prototype.renderBloom = function (ctx) {
+  const W = this.canvas.width, H = this.canvas.height, key = `${W}x${H}`;
+  if (this._bloomKey !== key) {
+    this._bloomKey = key;
+    this._bloom = [4, 8, 16].map(d => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W / d)); c.height = Math.max(1, Math.round(H / d)); return c; });
+  }
+  let from = this.canvas;
+  this._bloom.forEach((c, i) => {
+    const b = c.getContext('2d'); b.globalCompositeOperation = 'copy'; b.drawImage(from, 0, 0, c.width, c.height);
+    if (i === 0) { b.globalCompositeOperation = 'multiply'; b.drawImage(c, 0, 0); }
+    from = c;
+  });
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter';
+  [0.35, 0.5, 0.55].forEach((a, i) => { ctx.globalAlpha = a; ctx.drawImage(this._bloom[i], 0, 0, W, H); });
+  ctx.restore();
 };
 
 /* ---------------- hazards: each one shows the area that really hurts ---------------- */
@@ -199,8 +251,9 @@ ChronoGame.prototype.renderHazards = function (ctx) {
       ctx.translate(h.x, h.y);
       ring(ctx, 0, 0, h.radius + 5 + Math.sin(h.pulse) * 2, fade(INK.hot, 0.4), 1.5);
       ctx.rotate(h.pulse * 0.4);
-      gear(ctx, h.radius, 8, 6, INK.hot, h.radius * 0.45);
-      disc(ctx, 0, 0, 3.5, INK.bone);
+      for (let k = 0; k < 4; k++) { ctx.rotate(TAU / 4); hull(ctx, [[1.25, 0], [0.45, 0.28], [0.3, 0]], h.radius, INK.hot, 0.5, 1.5); }
+      disc(ctx, 0, 0, h.radius * 0.5, INK.enamelDark); ring(ctx, 0, 0, h.radius * 0.5, INK.hot, 2);
+      glow(ctx, 0, 0, h.radius * 0.9, INK.hot, 0.6 + Math.sin(h.pulse * 2) * 0.3); disc(ctx, 0, 0, 3.5, INK.bone);
     } else if (h.type === 'beam') {
       const ex = h.x + Math.cos(h.angle) * h.length, ey = h.y + Math.sin(h.angle) * h.length;
       band(ctx, h.x, h.y, ex, ey, 14, INK.hot, 0.3);
@@ -227,7 +280,8 @@ ChronoGame.prototype.renderHazards = function (ctx) {
       ring(ctx, 0, 0, 27, fade(INK.hot, 0.25), 3);
       ring(ctx, 0, 0, 27, INK.hot, 3, -Math.PI / 2, -Math.PI / 2 + ready * TAU);
       if (this.player) ctx.rotate(Math.atan2(this.player.y - h.y, this.player.x - h.x));
-      facet(ctx, [[1.3, 0], [0.1, 0.55], [-0.9, 0.7], [-0.7, 0]], 17, INK.hot);
+      hull(ctx, [[1.5, 0], [1.4, 0.18], [0.3, 0.25], [0.1, 0.7], [-0.8, 0.7], [-0.9, 0]], 17, INK.hot, 0.55, 2);
+      glow(ctx, 0, 0, 13, INK.hot, 0.7); disc(ctx, 0, 0, 3.5, INK.bone);
     }
     ctx.restore();
   }
@@ -260,204 +314,198 @@ ChronoGame.prototype.renderHazards = function (ctx) {
 };
 
 /* ---------------- player ---------------- */
-const HULLS = {
-  arrowhead: [[1.75, 0], [0.15, 0.62], [-1.15, 0.95], [-0.6, 0]],
-  scythe: [[2.0, 0], [0.2, 0.3], [-0.45, 1.35], [-1.3, 1.0], [-0.65, 0]],
-  valkyrie: [[1.7, 0], [0.5, 0.32], [0.75, 1.3], [-0.05, 0.6], [-0.95, 1.2], [-0.7, 0.3], [-1.3, 0]],
-  phantom: [[1.6, 0], [0, 1.1], [-0.55, 0.55], [-1.25, 0.6], [-0.65, 0]],
-  hyperion: [[1.65, 0], [0.7, 0.5], [0.35, 1.2], [-0.35, 0.6], [-1.2, 0.8], [-1.0, 0]],
-  archon: [[1.9, 0], [0.45, 0.4], [0.1, 1.35], [-0.35, 0.7], [-0.95, 1.1], [-1.15, 0.45], [-0.75, 0]]
+/* Each ship: wings (both sides), body, engine positions, light strips. Nose points along +x. */
+const SHIPS = {
+  arrowhead: { wing: [[0.55, 0.22], [-0.45, 1.3], [-1.2, 1.35], [-0.85, 0.28]], fin: [[-0.35, 1.05], [0.35, 1.32], [-1.05, 1.5]], body: [[2.1, 0], [1, 0.22], [-0.1, 0.42], [-1.05, 0.34], [-0.9, 0]], jets: [0.24], strip: [[0.25, 0.42], [-0.85, 1.16]] },
+  scythe: { wing: [[0.2, 0.25], [0.05, 0.95], [1.35, 1.6], [-0.5, 1.4], [-1, 0.35]], fin: [[-0.45, 0.8], [-0.95, 1.5], [-1.4, 0.75]], body: [[2.3, 0], [0.8, 0.17], [-0.7, 0.34], [-1.25, 0]], jets: [0.16], strip: [[-0.55, 0.45], [0.55, 1.35]] },
+  valkyrie: { wing: [[0.75, 0.35], [0.45, 0.9], [-0.35, 1.05], [-1, 0.95], [-0.85, 0.35]], fin: [[1.15, 1.08], [0.7, 1.45], [-1.05, 1.45], [-1.25, 1.05], [0.2, 0.98]], body: [[1.75, 0], [1.25, 0.32], [0.2, 0.36], [-0.5, 0.52], [-1.15, 0.42], [-1, 0]], jets: [0.24, 1.25], strip: [[0.8, 1.26], [-0.85, 1.26]] },
+  phantom: { wing: [[0.95, 0.12], [-0.25, 1.55], [-0.6, 0.95], [-1.4, 1.1], [-0.65, 0.2]], fin: [[-0.5, 0.5], [-1.1, 0.62], [-1.6, 0.3]], body: [[1.9, 0], [0.4, 0.26], [-0.8, 0.22], [-0.6, 0]], jets: [0.14], strip: [[0.45, 0.45], [-0.3, 1.25]] },
+  hyperion: { wing: [[0.6, 0.35], [0.95, 0.95], [0.35, 1.4], [-0.75, 1.15], [-1.2, 0.4]], fin: [[1.35, 0.85], [0.8, 1.1], [0.3, 0.7]], body: [[1.6, 0], [1.05, 0.38], [-0.3, 0.5], [-1.25, 0.4], [-1.1, 0]], jets: [0.24, 0.72], strip: [[0.6, 0.85], [-0.75, 0.8]] },
+  archon: { wing: [[0.6, 0.28], [0.1, 1.55], [-0.35, 1], [-1.15, 1.35], [-0.95, 0.35]], fin: [[1.1, 0.6], [0.2, 0.85], [-0.2, 0.45]], body: [[2.2, 0], [0.7, 0.25], [0.1, 0.46], [-1.05, 0.38], [-0.85, 0]], jets: [0.2, 0.6], strip: [[0.25, 0.6], [-0.05, 1.2]] }
 };
 const CORE_HULL = { vanguard: 'arrowhead', reaper: 'scythe', valkyrie: 'valkyrie' };
+// The standard skin takes the shape of the chosen core; bought skins have their own.
+const shipShape = (skin, core) => skin.hullShape && skin.hullShape !== 'arrowhead' ? skin.hullShape : CORE_HULL[core] || 'arrowhead';
 
-function drawHull(ctx, shape, r, primary, secondary) {
-  facet(ctx, HULLS[shape] || HULLS.arrowhead, r, primary);
-  disc(ctx, 0, 0, r * 0.3, INK.enamelDark);
-  disc(ctx, 0, 0, r * 0.18, secondary);
+function drawShip(ctx, shape, r, skin, thrust = 0) {
+  const s = SHIPS[shape] || SHIPS.arrowhead, c = skin.primary, c2 = skin.secondary || INK.brass, e = Math.max(1.3, r * 0.07);
+  if (thrust > 0.03) for (const y of s.jets) for (const k of [1, -1]) flame(ctx, -r * 0.95, y * k * r, r * (0.7 + thrust * 1.7), r * 0.2, c2);
+  pair(ctx, s.wing, r, c, 0.74, e);
+  pair(ctx, s.fin, r, c2, 0.62, e * 0.7);
+  const [[ax, ay], [bx, by]] = s.strip;
+  ctx.lineCap = 'round';
+  for (const k of [1, -1]) line(ctx, ax * r, ay * k * r, bx * r, by * k * r, c, e * 1.3);
+  hull(ctx, s.body, r, c, 0.5, e);
+  hull(ctx, [[1, 0], [0.45, 0.17], [-0.15, 0.12], [-0.3, 0]], r, INK.bone, 0.12, 0); // canopy
+  hull(ctx, [[-0.45, 0], [-0.55, 0.15], [-0.85, 0.15], [-0.8, 0]], r, c2, 0.1, 0);
 }
 
 PlayerVessel.prototype.render = function (ctx, isSlowMo, aimX, aimY, width, height) {
-  const skin = window.progression ? window.progression.getEquippedSkinDef() : { primary: INK.mint, secondary: INK.brass, trail: '121, 230, 208', hullShape: 'arrowhead' };
-  // The standard skin takes the shape of the chosen core; bought skins have their own.
-  const shape = skin.hullShape === 'arrowhead' ? CORE_HULL[this.coreType] || 'arrowhead' : skin.hullShape;
-  const r = this.radius;
+  const skin = window.progression ? window.progression.getEquippedSkinDef() : { primary: INK.mint, secondary: INK.sky, trail: '47, 243, 255', hullShape: 'arrowhead' };
+  const r = this.radius, speed = Math.hypot(this.vx, this.vy);
   ctx.save();
-
   if (this.trail.length > 2) {
-    ctx.lineCap = 'round';
+    ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
     for (let i = 1; i < this.trail.length; i++) {
       const t = 1 - i / this.trail.length;
-      line(ctx, this.trail[i - 1].x, this.trail[i - 1].y, this.trail[i].x, this.trail[i].y, `rgba(${skin.trail}, ${t * 0.45})`, r * 0.55 * t + 0.5);
+      line(ctx, this.trail[i - 1].x, this.trail[i - 1].y, this.trail[i].x, this.trail[i].y, `rgba(${skin.trail}, ${t * 0.55})`, r * 0.9 * t + 0.5);
     }
+    ctx.restore();
   }
-
   if (isSlowMo && aimX !== undefined) {
     // The band is exactly as wide as the slash that will follow.
     const canSlash = this.chronoEnergy >= this.hyperSlashCost, color = canSlash ? skin.primary : INK.hot;
     this.calculateTrajectory(aimX, aimY, width, height).forEach((s, i) => {
       const c = i === 0 ? color : INK.amber;
-      band(ctx, s.x1, s.y1, s.x2, s.y2, this.sliceWidth, c, canSlash ? 0.13 : 0.07);
-      line(ctx, s.x1, s.y1, s.x2, s.y2, fade(c, 0.9), 1.5);
-      ring(ctx, s.x2, s.y2, 9, c, 2); disc(ctx, s.x2, s.y2, 2.5, c);
+      band(ctx, s.x1, s.y1, s.x2, s.y2, this.sliceWidth, c, canSlash ? 0.18 : 0.08);
+      ctx.save(); ctx.setLineDash([18, 10]); ctx.lineDashOffset = -(performance.now() * 0.09) % 28; line(ctx, s.x1, s.y1, s.x2, s.y2, c, 2); ctx.restore();
+      ring(ctx, s.x2, s.y2, 11, c, 2.5); disc(ctx, s.x2, s.y2, 3, INK.bone); glow(ctx, s.x2, s.y2, 30, c, 0.7);
     });
   }
-
   ctx.translate(this.x, this.y);
-
+  if (aimX !== undefined) glow(ctx, 0, 0, r * 3.6, skin.primary, 0.26);
   if (this.parryState === 'ACTIVE') {
-    disc(ctx, 0, 0, this.parryRadius, fade(INK.bone, 0.12));
-    ring(ctx, 0, 0, this.parryRadius, INK.bone, 3);
+    disc(ctx, 0, 0, this.parryRadius, fade(skin.primary, 0.16)); ring(ctx, 0, 0, this.parryRadius, INK.bone, 3); ring(ctx, 0, 0, this.parryRadius - 6, skin.primary, 2);
   }
-
   // Time energy, worn around the ship so eyes can stay on the fight
   const energy = this.chronoEnergy / this.maxChronoEnergy;
   if (aimX !== undefined && (energy < 0.999 || isSlowMo)) {
-    const low = this.chronoEnergy < this.hyperSlashCost;
-    ring(ctx, 0, 0, r * 2.15, fade(INK.bone, 0.14), 3);
-    ring(ctx, 0, 0, r * 2.15, low ? INK.hot : skin.primary, 3, -Math.PI / 2, -Math.PI / 2 + energy * TAU);
+    ring(ctx, 0, 0, r * 2.3, 'rgba(255,255,255,.13)', 3);
+    ring(ctx, 0, 0, r * 2.3, this.chronoEnergy < this.hyperSlashCost ? INK.hot : skin.primary, 3, -Math.PI / 2, -Math.PI / 2 + energy * TAU);
   }
   if (this.isOverdrive) {
-    const left = Math.max(0, this.overdriveTimer / this.overdriveDuration);
-    ring(ctx, 0, 0, r * 2.55, INK.amber, 4, -Math.PI / 2, -Math.PI / 2 + left * TAU);
+    glow(ctx, 0, 0, r * 5, INK.amber, 0.5);
+    ring(ctx, 0, 0, r * 2.75, INK.amber, 4, -Math.PI / 2, -Math.PI / 2 + Math.max(0, this.overdriveTimer / this.overdriveDuration) * TAU);
   } else if (this.overdriveCharge >= 100) {
-    ctx.save(); ctx.setLineDash([4, 7]); ctx.lineDashOffset = -(performance.now() * 0.012) % 11;
-    ring(ctx, 0, 0, r * 2.55, INK.amber, 2.5); ctx.restore();
+    ctx.save(); ctx.setLineDash([6, 8]); ctx.lineDashOffset = -(performance.now() * 0.03) % 14; ring(ctx, 0, 0, r * 2.75, INK.amber, 2.5); ctx.restore();
   }
-
-  if (this.invulnerableTimer > 0 && Math.floor(Date.now() / 90) % 2 === 0) ctx.globalAlpha = 0.45;
-
-  if (aimX !== undefined && (isSlowMo || Math.hypot(this.vx, this.vy) <= 10)) this.angle = Math.atan2(aimY - this.y, aimX - this.x);
-  else if (Math.hypot(this.vx, this.vy) > 10) this.angle = Math.atan2(this.vy, this.vx);
+  if (this.invulnerableTimer > 0 && Math.floor(performance.now() / 90) % 2 === 0) ctx.globalAlpha = 0.5;
+  if (aimX !== undefined && (isSlowMo || speed <= 10)) this.angle = Math.atan2(aimY - this.y, aimX - this.x);
+  else if (speed > 10) this.angle = Math.atan2(this.vy, this.vx);
   ctx.rotate(this.angle);
-  drawHull(ctx, shape, r, skin.primary, skin.secondary || INK.brass);
+  drawShip(ctx, shipShape(skin, this.coreType), r, skin, Math.min(1, speed / 320));
   ctx.restore();
 };
 
 PlayerProjectile.prototype.render = function (ctx) {
-  ctx.save();
-  ctx.translate(this.x, this.y); ctx.rotate(this.angle);
-  ctx.lineCap = 'round';
-  line(ctx, -22, 0, 0, 0, fade(this.color, 0.4), this.radius * 0.9);
-  poly(ctx, [[12, 0], [0, -this.radius * 0.8], [-9, 0], [0, this.radius * 0.8]]);
-  ctx.fillStyle = this.color; ctx.fill();
-  disc(ctx, 2, 0, this.radius * 0.35, INK.enamelDark);
+  ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.angle); ctx.lineCap = 'round';
+  glow(ctx, 0, 0, this.radius * 4, this.color, 0.7);
+  line(ctx, -26, 0, 8, 0, fade(this.color, 0.55), this.radius * 1.3); line(ctx, -8, 0, 10, 0, INK.bone, this.radius * 0.7);
   ctx.restore();
 };
 
 /* ---------------- enemies ---------------- */
+const lastHp = new WeakMap(); // drawing only: remembers health so a hit can flash white
 Enemy.prototype.render = function (ctx) {
-  const r = this.radius, c = this.color;
+  const r = this.radius, c = this.type === 'boss' ? [INK.violet, INK.crimson, INK.hot][this.attackPhase || 0] : this.color, now = performance.now();
+  const seen = lastHp.get(this) || { hp: this.hp, hit: -999 };
+  if (this.hp < seen.hp) seen.hit = now;
+  seen.hp = this.hp; lastHp.set(this, seen);
   ctx.save();
-
   if (this.trail && this.trail.length > 2) {
     const tail = this.trail[this.trail.length - 1];
-    ctx.lineCap = 'round';
-    line(ctx, this.x, this.y, tail.x, tail.y, fade(c, 0.2), r * 0.6);
+    ctx.lineCap = 'round'; line(ctx, this.x, this.y, tail.x, tail.y, fade(c, 0.28), r * 0.7);
   }
   ctx.translate(this.x, this.y);
 
   // Attack warnings
   if (this.type === 'orbiter' && this.chargeTimer > 0.8) {
     const t = Math.min(1, (this.chargeTimer - 0.8) / (this.chargeDuration - 0.8));
-    line(ctx, 0, 0, Math.cos(this.angle) * 800, Math.sin(this.angle) * 800, fade(INK.amber, 0.12 + t * 0.6), 1 + t * 3);
+    line(ctx, 0, 0, Math.cos(this.angle) * 800, Math.sin(this.angle) * 800, fade(INK.amber, 0.12 + t * 0.7), 1 + t * 3);
   }
   if (this.type === 'dasher' && !this.isDummy) {
     const windup = this.isCharging ? 1 : Math.max(0, ((this.chargeTimer || 0) - 1.6) / 0.8);
     if (windup > 0 && !(this.stunTimer > 0)) {
       // The charge covers 650 px/s for 0.55 s
       const left = this.isCharging ? Math.max(0, 0.55 - this.chargeTimer) * 650 : 358;
-      const dx = Math.cos(this.angle), dy = Math.sin(this.angle);
-      band(ctx, 0, 0, dx * left, dy * left, r, INK.crimson, 0.05 + windup * 0.17);
+      band(ctx, 0, 0, Math.cos(this.angle) * left, Math.sin(this.angle) * left, r, INK.crimson, 0.06 + windup * 0.2);
     }
   }
-
-  const alpha = this.type === 'phantom' && this.teleportTimer < 0.45 ? 0.35 + Math.max(0, this.teleportTimer) : 1;
-  ctx.globalAlpha = alpha;
-  ctx.save();
-  ctx.rotate(this.angle);
-  switch (this.type) {
-    case 'hunter':
-      facet(ctx, [[1.55, 0], [-0.35, 0.95], [-1.05, 0.7], [-0.5, 0]], r, c);
-      disc(ctx, 0, 0, 2.8, this.shootTimer > 0.85 ? INK.bone : INK.enamelDark);
-      break;
-    case 'orbiter': {
-      const t = Math.min(1, (this.chargeTimer || 0) / (this.chargeDuration || 1));
-      ctx.save(); ctx.rotate(spinAt(0.0008));
-      gear(ctx, r + 3, 10, 5, INK.enamelDark); gear(ctx, r, 10, 4, c, r * 0.56); ctx.restore();
-      disc(ctx, 0, 0, r * 0.56, INK.enamelDark);
-      ctx.fillStyle = INK.bone; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r * 0.42, -Math.PI, -Math.PI + t * TAU); ctx.fill();
-      break;
-    }
-    case 'dasher':
-      facet(ctx, [[1.5, 0], [0.55, 0.42], [0.45, 1.05], [-0.35, 0.72], [-1.05, 0.95], [-0.75, 0]], r, c);
-      facet(ctx, [[0.75, 0], [0, 0.28], [-0.35, 0]], r, this.isCharging ? INK.bone : mix(c, INK.enamelDark, 0.6));
-      break;
-    case 'phantom':
-      facet(ctx, [[1.35, 0], [0.32, 0.32], [0, 1.35], [-0.32, 0.32], [-1.35, 0]], r, c);
-      disc(ctx, 0, 0, r * 0.26, INK.enamelDark);
-      break;
-    case 'boss':
-      drawBoss(ctx, this);
-      break;
-  }
+  if (this.type === 'phantom' && this.teleportTimer < 0.45) ctx.globalAlpha = 0.35 + Math.max(0, this.teleportTimer);
+  if (!this.isPortrait) glow(ctx, 0, 0, r * 2.6, c, 0.34);
+  ctx.save(); ctx.rotate(this.angle);
+  if (this.type === 'boss') drawBoss(ctx, this, c); else (FOES[this.type] || FOES.hunter)(ctx, r, c, this);
   ctx.restore();
+  const hit = 1 - (now - seen.hit) / 110;
+  if (hit > 0) glow(ctx, 0, 0, r * 1.9, INK.bone, hit * 0.9);
   ctx.globalAlpha = 1;
 
-  if (this.isElite) ring(ctx, 0, 0, r * 1.7, INK.brass, 2.5);
+  if (this.isElite) { ctx.setLineDash([r * 0.9, r * 0.5]); ctx.lineDashOffset = (now * 0.03) % (r * 1.4); ring(ctx, 0, 0, r * 1.8, INK.amber, 2.5); ctx.setLineDash([]); }
   if (!this.isBoss && this.hp < this.maxHp && this.hp > 0) {
-    ring(ctx, 0, 0, r * 1.45 + 3, fade(INK.enamelDark, 0.7), 4);
-    ring(ctx, 0, 0, r * 1.45 + 3, INK.bone, 2.5, -Math.PI / 2, -Math.PI / 2 + (this.hp / this.maxHp) * TAU);
+    ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(-r, -r * 1.75, r * 2, 4);
+    ctx.fillStyle = c; ctx.fillRect(-r, -r * 1.75, r * 2 * (this.hp / this.maxHp), 4);
   }
-  if (this.stunTimer > 0) { ctx.setLineDash([3, 5]); ring(ctx, 0, 0, r * 1.25, '#c3b1ff', 3); ctx.setLineDash([]); }
-  if (this.isMarkedByOverdrive) {
-    const m = r * 1.5;
-    line(ctx, -m, -m, m, m, INK.amber, 3); line(ctx, m, -m, -m, m, INK.amber, 3);
-  }
+  if (this.stunTimer > 0) { ctx.setLineDash([3, 5]); ring(ctx, 0, 0, r * 1.3, '#d79bff', 3); ctx.setLineDash([]); }
+  if (this.isMarkedByOverdrive) { const m = r * 1.5; line(ctx, -m, -m, m, m, INK.amber, 3); line(ctx, m, -m, -m, m, INK.amber, 3); }
   ctx.restore();
 };
 
-/* The boss is an escapement: it gains wheels and hands with each phase. */
-function drawBoss(ctx, b) {
-  const r = b.radius, spin = spinAt(0.0006), hands = spinAt(0.0007), inner = spinAt(0.0014), outer = spinAt(0.001);
-  const phase = b.attackPhase || 0, body = [INK.violet, INK.amber, INK.hot][phase], dark = mix(body, INK.enamelDark, 0.55);
-  if (phase >= 2) {
-    ctx.save(); ctx.rotate(-outer); gear(ctx, r * 1.95, 30, 9, dark, r * 1.62); ctx.restore();
-  }
-  if (phase >= 1) {
-    for (let i = 0; i < (phase === 2 ? 6 : 4); i++) {
-      ctx.save(); ctx.rotate(hands + (i / (phase === 2 ? 6 : 4)) * TAU);
-      facet(ctx, [[1.85, 0], [0.9, 0.22], [0.5, 0]], r, body); ctx.restore();
+function eye(ctx, x, y, r, color) { glow(ctx, x, y, r * 3.2, color, 0.9); disc(ctx, x, y, r, color); disc(ctx, x, y, r * 0.55, INK.bone); }
+
+const FOES = {
+  // Interceptor with forward pincers
+  hunter(ctx, r, c, e) {
+    flame(ctx, -r * 0.6, 0, r * 1.1, r * 0.22, c);
+    pair(ctx, [[0.1, 0.3], [0.35, 0.85], [1.45, 0.62], [0.3, 1.25], [-1.05, 1.05], [-0.6, 0.35]], r, c, 0.66);
+    hull(ctx, [[1.05, 0], [0.5, 0.36], [-0.55, 0.46], [-0.85, 0]], r, c, 0.42);
+    eye(ctx, r * 0.35, 0, r * (e.shootTimer > 0.85 ? 0.3 : 0.2), c);
+  },
+  // Gun platform inside turning rings
+  orbiter(ctx, r, c, e) {
+    const t = Math.min(1, (e.chargeTimer || 0) / (e.chargeDuration || 1)), a = spinAt(0.0016);
+    for (let k = 0; k < 3; k++) plate(ctx, r * 0.95, r * 1.3, a + k * TAU / 3, a + k * TAU / 3 + 1.5, c, 0.55);
+    pair(ctx, [[1.65, 0.1], [1.65, 0.22], [0.4, 0.34], [0.4, 0.1]], r, c, 0.3, 1.5);
+    disc(ctx, 0, 0, r * 0.68, mix(c, INK.enamelDark, 0.75)); ring(ctx, 0, 0, r * 0.68, c, 2, 0, TAU);
+    eye(ctx, 0, 0, r * (0.18 + t * 0.3), c);
+  },
+  // Armoured ram
+  dasher(ctx, r, c, e) {
+    if (e.isCharging) for (const k of [1, -1]) flame(ctx, -r * 0.8, r * 0.45 * k, r * 2.6, r * 0.28, c);
+    pair(ctx, [[0.35, 0.4], [0.75, 0.95], [-0.2, 1.2], [-1.2, 0.95], [-0.8, 0.4]], r, c, 0.72);
+    hull(ctx, [[1.55, 0], [1.05, 0.5], [0.1, 0.62], [-0.85, 0.5], [-1.05, 0]], r, c, 0.55);
+    ctx.lineJoin = 'miter';
+    for (let k = 0; k < 3; k++) { // chevrons light up as it winds up
+      const x = r * (0.95 - k * 0.45), lit = e.isCharging || (e.chargeTimer || 0) > 0.8 * (3 - k);
+      ctx.strokeStyle = lit ? INK.bone : fade(c, 0.7); ctx.lineWidth = r * 0.12; ctx.beginPath(); ctx.moveTo(x - r * 0.3, -r * 0.34); ctx.lineTo(x, 0); ctx.lineTo(x - r * 0.3, r * 0.34); ctx.stroke();
     }
+  },
+  // Cloaked blade with ghost copies
+  phantom(ctx, r, c) {
+    const shape = [[1.5, 0], [0.55, 0.42], [0.05, 1.35], [-0.35, 0.62], [-1.45, 0.85], [-0.85, 0]], was = ctx.globalAlpha, w = Math.sin(performance.now() * 0.006) * r * 0.3;
+    ctx.globalAlpha = was * 0.3; ctx.save(); ctx.translate(-r * 0.6, w); hull(ctx, shape, r, c, 0.4, 1); ctx.translate(-r * 0.5, -w * 2); hull(ctx, shape, r * 0.9, c, 0.6, 1); ctx.restore();
+    ctx.globalAlpha = was; hull(ctx, shape, r, c, 0.6);
+    for (const k of [1, -1]) eye(ctx, r * 0.45, r * 0.2 * k, r * 0.12, c);
   }
-  ctx.save(); ctx.rotate(spin); gear(ctx, r + 4, 16, 12, INK.enamelDark); gear(ctx, r, 16, 11, body, r * 0.62); ctx.restore();
-  disc(ctx, 0, 0, r * 0.62, INK.enamelDark);
-  ctx.save(); ctx.rotate(-inner); gear(ctx, r * 0.52, 9, 7, dark, r * 0.26); ctx.restore();
-  facet(ctx, [[0.95, 0], [0.1, 0.13], [-0.3, 0]], r, INK.bone);
-  disc(ctx, 0, 0, r * 0.13, body);
+};
+
+/* The boss opens up as it is hurt: armoured, then bladed, then an exposed core. */
+function drawBoss(ctx, b, c) {
+  const r = b.radius, phase = b.attackPhase || 0, a = spinAt(0.0007), back = -spinAt(0.0011);
+  if (!b.isPortrait) glow(ctx, 0, 0, r * (2.6 + phase * 0.5), c, 0.45);
+  if (phase >= 1) for (let i = 0; i < (phase === 2 ? 8 : 4); i++) {
+    ctx.save(); ctx.rotate(back + (i / (phase === 2 ? 8 : 4)) * TAU);
+    hull(ctx, [[2.05, 0], [1.4, 0.17], [1.02, 0.3], [0.95, 0]], r, c, 0.5); ctx.restore();
+  }
+  if (phase === 2) { ctx.setLineDash([r * 0.5, r * 0.22]); ctx.lineDashOffset = (performance.now() * 0.06) % (r * 0.72); ring(ctx, 0, 0, r * 2.15, c, 3); ctx.setLineDash([]); }
+  for (let i = 0; i < 6; i++) plate(ctx, r * 0.86, r * 1.16, a + i * TAU / 6, a + i * TAU / 6 + 0.86, c, 0.62, 2.5);
+  for (let i = 0; i < 4; i++) plate(ctx, r * 0.56, r * 0.76, back * 1 + i * TAU / 4, back + i * TAU / 4 + 1.25, INK.bone, 0.75, 1.5);
+  disc(ctx, 0, 0, r * 0.5, INK.enamelDark); ring(ctx, 0, 0, r * 0.5, c, 3);
+  const pulse = 0.26 + Math.sin(performance.now() * 0.006) * 0.03;
+  eye(ctx, r * 0.13, 0, r * pulse, c); // watches you
 }
 
 /* ---------------- shots ---------------- */
 EnemyBullet.prototype.render = function (ctx) {
-  const c = this.isDeflected ? INK.mint : this.color, r = this.radius;
-  const tail = this.trail && this.trail[this.trail.length - 1];
-  ctx.save();
-  ctx.lineCap = 'round';
-  if (tail) line(ctx, this.x, this.y, tail.x, tail.y, fade(c, 0.32), r * 1.1);
+  const c = this.isDeflected ? INK.mint : this.color, r = this.radius, tail = this.trail && this.trail[this.trail.length - 1];
+  ctx.save(); ctx.lineCap = 'round';
+  if (tail) line(ctx, this.x, this.y, tail.x, tail.y, fade(c, 0.4), r * 1.2);
   ctx.translate(this.x, this.y); ctx.rotate(Math.atan2(this.vy, this.vx));
-  if (this.type === 'wave') {
-    ctx.beginPath(); ctx.arc(-6, 0, r + 9, -1.15, 1.15); ctx.arc(-13, 0, r + 9, 0.95, -0.95, true); ctx.closePath();
-    ctx.strokeStyle = INK.enamelDark; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = c; ctx.fill();
-    disc(ctx, 0, 0, r * 0.4, INK.bone);
-  } else if (this.type === 'seeker') {
-    facet(ctx, [[1.7, 0], [-0.7, 1.05], [-0.3, 0]], r, c);
-    disc(ctx, 0, 0, 2.2, INK.bone);
-  } else if (this.type === 'orb' || this.type === 'orb-child') {
-    disc(ctx, 0, 0, r + 2.5, INK.enamelDark); disc(ctx, 0, 0, r, c); disc(ctx, 0, 0, r * 0.45, INK.bone);
-    if (this.splitTimer > 0) ring(ctx, 0, 0, r + 4, fade(c, 0.8), 1.5, 0, (this.splitTimer / 0.7) * TAU);
-  } else {
-    poly(ctx, [[2.2, 0], [0, -0.95], [-1.3, 0], [0, 0.95]], r);
-    ctx.strokeStyle = INK.enamelDark; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = c; ctx.fill();
-    disc(ctx, r * 0.3, 0, r * 0.4, INK.bone);
+  glow(ctx, 0, 0, r * 3.4, c, 0.6);
+  if (this.type === 'wave') { crescent(ctx, r + 10, 9, 1.1, c); disc(ctx, 0, 0, r * 0.5, INK.bone); }
+  else if (this.type === 'seeker') { flame(ctx, -r * 0.4, 0, r * 2.4, r * 0.5, c); hull(ctx, [[1.7, 0], [-0.7, 1], [-0.35, 0]], r, c, 0.3); disc(ctx, 0, 0, 2.4, INK.bone); }
+  else {
+    disc(ctx, 0, 0, r, c); disc(ctx, 0, 0, r * 0.58, INK.bone);
+    if (this.splitTimer > 0) ring(ctx, 0, 0, r + 5, c, 2, 0, (this.splitTimer / 0.7) * TAU);
   }
   ctx.restore();
 };
@@ -476,6 +524,7 @@ function crescent(ctx, r, width, spread, color) {
 
 ParticleEngine.prototype.render = function (ctx, width, height, playerX, playerY) {
   ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
   if (this.isOverdriveVisuals && !reducedMotion()) {
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * TAU + Date.now() * 0.0009, r = 120 + (i * 53) % 70;
@@ -509,6 +558,7 @@ ParticleEngine.prototype.render = function (ctx, width, height, playerX, playerY
     const q = s.radius, c = fade(s.color, Math.max(0, s.life));
     blade(ctx, s.x - q, s.y - q, s.x + q, s.y + q, 4, c); blade(ctx, s.x + q, s.y - q, s.x - q, s.y + q, 4, c);
   }
+  ctx.globalCompositeOperation = 'source-over';
   for (const f of this.shatterFragments) {
     ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.angle); ctx.globalAlpha = Math.max(0, f.life);
     const q = f.radius, d = f.side;
@@ -517,14 +567,14 @@ ParticleEngine.prototype.render = function (ctx, width, height, playerX, playerY
     line(ctx, -q * 1.1, 0, q * 1.1, 0, INK.bone, 1.5);
     ctx.restore();
   }
-  // Sparks are filings: short slivers along their direction of travel
-  ctx.lineCap = 'butt';
+  // Sparks streak along their direction of travel
+  ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
   for (const p of this.particles) {
     const l = Math.max(0, p.life === undefined || Number.isNaN(p.life) ? 1 : p.life);
     ctx.globalAlpha = l;
-    line(ctx, p.x, p.y, p.x - p.vx * 1.7, p.y - p.vy * 1.7, p.color, Math.max(0.5, p.size * l * 0.8));
+    line(ctx, p.x, p.y, p.x - p.vx * 2.4, p.y - p.vy * 2.4, p.color, Math.max(0.5, p.size * l * 0.8));
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
   for (const t of this.floatingTexts) {
     ctx.globalAlpha = Math.max(0, Math.min(1, t.life * 1.6));
@@ -538,18 +588,47 @@ ParticleEngine.prototype.render = function (ctx, width, height, playerX, playerY
   ctx.restore();
 };
 
-/* ---------------- small portraits for menus, drawn with the same code as the arena ---------------- */
+/* ---------------- feedback in the display: chains, rank-ups, damage, levels ---------------- */
+const CHAINS = { 5: 'Chain x5', 10: 'Rampage', 20: 'Unstoppable', 35: 'Annihilation', 50: 'Beyond time' };
+const RANKS = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
+function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+ChronoGame.prototype.renderFeedback = function () {
+  if (!this._fx) this._fx = Object.fromEntries(['combo-callout', 'combo-time', 'callout', 'hurt', 'wave-fill', 'xp-fill', 'run-level', 'hud-score'].map(id => [id, document.getElementById(id)]));
+  const el = this._fx, p = this.player, f = this._was || (this._was = {});
+  if (!p) return;
+  if (f.player !== p) { Object.assign(f, { player: p, combo: 0, rank: 'D', body: p.hp + p.shield, level: this.level, score: 0 }); el.callout.classList.remove('go'); }
+  const call = text => { el.callout.textContent = text; replay(el.callout, 'go'); };
+  if (this.combo > f.combo) {
+    replay(el['combo-callout'], 'pop');
+    const hit = Object.keys(CHAINS).filter(n => f.combo < n && this.combo >= n).pop();
+    if (hit) call(CHAINS[hit]);
+  }
+  if (RANKS.indexOf(this.styleRank) > RANKS.indexOf(f.rank) && this.styleRank !== 'C') call(`Rank ${this.styleRank}`);
+  if (p.hp + p.shield < f.body - 1) replay(el.hurt, 'hit');
+  el.hurt.classList.toggle('low', p.hp / p.maxHp <= 0.3 && this.state === 'PLAYING');
+  if (this.level > f.level) replay(el['run-level'], 'pop');
+  if (this.score !== f.score) { // the score rolls up instead of jumping
+    f.score = Math.abs(this.score - f.score) < 4 || this.score < f.score ? this.score : Math.ceil(f.score + (this.score - f.score) * 0.16);
+    el['hud-score'].textContent = f.score.toLocaleString();
+  }
+  f.combo = this.combo; f.rank = this.styleRank; f.body = p.hp + p.shield; f.level = this.level;
+  el['combo-time'].style.width = `${Math.max(0, this.comboTimer / 2.5) * 100}%`; // a chain lasts 2.5 s
+  el['wave-fill'].style.width = `${this.waveProgress() * 100}%`;
+  el['xp-fill'].style.width = `${Math.min(100, (this.xp / this.xpNeeded) * 100)}%`;
+  el['run-level'].textContent = `Level ${this.level}`;
+};
+
+/* ---------------- portraits for menus, drawn with the same code as the arena ---------------- */
 window.drawPortraits = function () {
-  const skin = window.progression?.getEquippedSkinDef() || { primary: INK.mint, secondary: INK.brass, hullShape: 'arrowhead' };
+  const skin = window.progression.getEquippedSkinDef();
   document.querySelectorAll('canvas[data-ship], canvas[data-enemy]').forEach(cv => {
     const size = cv.clientWidth || Number(cv.dataset.size) || 72, dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = cv.height = Math.round(size * dpr);
     const ctx = cv.getContext('2d');
     ctx.scale(dpr, dpr); ctx.translate(size / 2, size / 2);
-    if (cv.dataset.ship) { ctx.rotate(-Math.PI / 2); drawHull(ctx, CORE_HULL[cv.dataset.ship], size * 0.24, skin.primary, skin.secondary); return; }
-    const e = new Enemy(0, 0, cv.dataset.enemy, 1);
-    ctx.scale(size * 0.3 / e.radius, size * 0.3 / e.radius);
-    e.angle = -Math.PI / 4; e.teleportTimer = 9; e.chargeTimer = 0.75;
-    e.render(ctx);
+    if (cv.dataset.ship) { ctx.rotate(-Math.PI / 2); drawShip(ctx, shipShape(skin, cv.dataset.ship), size * 0.22, skin); return; }
+    const e = new Enemy(0, 0, cv.dataset.enemy, 1), k = size * 0.3 / e.radius;
+    ctx.scale(k, k); e.isPortrait = true; e.angle = -Math.PI / 4; e.teleportTimer = 9; e.chargeTimer = 0.75; e.render(ctx);
   });
 };

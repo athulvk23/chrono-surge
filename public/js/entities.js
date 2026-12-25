@@ -274,7 +274,7 @@ class PlayerVessel {
       window.chronoAudio.playDeflect();
     }
     if (window.particles && typeof window.particles.addShockwave === 'function') {
-      window.particles.addShockwave(this.x, this.y, this.parryRadius, '#79e6d0', 14);
+      window.particles.addShockwave(this.x, this.y, this.parryRadius, '#2ff3ff', 14);
     }
     return true;
   }
@@ -367,8 +367,8 @@ class PlayerVessel {
       this.shieldRechargeTimer = this.shieldRechargeDelay;
       this.invulnerableTimer = 2.5;
       if (window.particles && typeof window.particles.addShockwave === 'function') {
-        window.particles.addShockwave(this.x, this.y, 250, '#ffb938', 35);
-        window.particles.addFloatingText(this.x, this.y, 'TEMPORAL REWIND!', '#ffb938', 22, true);
+        window.particles.addShockwave(this.x, this.y, 250, '#ffd23e', 35);
+        window.particles.addFloatingText(this.x, this.y, 'TEMPORAL REWIND!', '#ffd23e', 22, true);
       }
       return false;
     }
@@ -379,7 +379,7 @@ class PlayerVessel {
 
 // --- PLAYER PRIMARY PULSE PROJECTILE ---
 class PlayerProjectile {
-  constructor(x, y, angle, damage = 36, color = '#79e6d0', isCrit = false) {
+  constructor(x, y, angle, damage = 36, color = '#2ff3ff', isCrit = false) {
     this.x = x;
     this.y = y;
     const speed = 980;
@@ -388,7 +388,7 @@ class PlayerProjectile {
     this.angle = angle;
     this.radius = isCrit ? 6 : 4.5;
     this.damage = isCrit ? damage * 1.75 : damage;
-    this.color = isCrit ? '#ffb938' : color;
+    this.color = isCrit ? '#ffd23e' : color;
     this.isCrit = isCrit;
     this.life = 1.4;
   }
@@ -433,7 +433,7 @@ class Enemy {
         this.hp = 70 + wave * 10;
         this.maxHp = this.hp;
         this.speed = 170 + Math.min(80, wave * 5);
-        this.color = '#ff5b3a';
+        this.color = '#ff3d7f';
         this.scoreVal = 100;
         break;
 
@@ -444,7 +444,7 @@ class Enemy {
         this.hp = 110 + wave * 15;
         this.maxHp = this.hp;
         this.speed = 90;
-        this.color = '#ffb938';
+        this.color = '#ffd23e';
         this.scoreVal = 200;
         this.chargeTimer = 0;
         this.chargeDuration = Math.max(2.2, 3.0 - wave * 0.08);
@@ -458,7 +458,7 @@ class Enemy {
         this.hp = 320 + wave * 45;
         this.maxHp = this.hp;
         this.speed = 70;
-        this.color = '#e8344e';
+        this.color = '#ff6a1f';
         this.scoreVal = 350;
         this.shootTimer = 0;
         break;
@@ -468,7 +468,7 @@ class Enemy {
         this.hp = 125 + wave * 18;
         this.maxHp = this.hp;
         this.speed = 130 + Math.min(100, wave * 4);
-        this.color = '#a58bff';
+        this.color = '#a55cff';
         this.scoreVal = 300;
         this.teleportTimer = 1.8 + Math.random() * 1.2;
         this.burstTimer = 0.8;
@@ -480,7 +480,7 @@ class Enemy {
         this.hp = 2400 + wave * 600;
         this.maxHp = this.hp;
         this.speed = 85;
-        this.color = '#ff5b3a';
+        this.color = '#ff3d7f';
         this.scoreVal = 5000;
         this.attackPhase = 0;
         this.phaseTimer = 0;
@@ -495,7 +495,7 @@ class Enemy {
       this.shootTimer = (this.shootTimer || 0) + dt;
       if (this.shootTimer > 1.8 && this.dummyShoots) {
         const toPlayerAngle = Math.atan2(playerY - this.y, playerX - this.x);
-        const b = new EnemyBullet(this.x, this.y, toPlayerAngle, 320, '#ff5b3a', 10);
+        const b = new EnemyBullet(this.x, this.y, toPlayerAngle, 320, '#ff3d7f', 10);
         bullets.push(b);
         this.shootTimer = 0;
       }
@@ -526,11 +526,11 @@ class Enemy {
         this.angle = toPlayerAngle;
         this.shootTimer = (this.shootTimer || 0) + dt;
         if (this.shootTimer > Math.max(1.05, 1.65 - this.wave * 0.018)) {
-          const b = new EnemyBullet(this.x + Math.cos(toPlayerAngle) * this.radius, this.y + Math.sin(toPlayerAngle) * this.radius, toPlayerAngle, 470, '#ff5b3a', 18);
+          const b = new EnemyBullet(this.x + Math.cos(toPlayerAngle) * this.radius, this.y + Math.sin(toPlayerAngle) * this.radius, toPlayerAngle, 470, '#ff3d7f', 18);
           b.type = 'basic';
           b.radius = 5;
           bullets.push(b);
-          window.particles.emitSparks(this.x, this.y, 5, '#ff5b3a', 1.1);
+          window.particles.emitSparks(this.x, this.y, 5, '#ff3d7f', 1.1);
           this.shootTimer = 0;
         }
         break;
@@ -559,7 +559,7 @@ class Enemy {
           wave.wavePhase = 0;
           wave.life = 4.5;
           bullets.push(wave);
-          const bolt = new EnemyBullet(this.x, this.y, toPlayerAngle + Math.PI, 220, '#ffb938', 12);
+          const bolt = new EnemyBullet(this.x, this.y, toPlayerAngle + Math.PI, 220, '#ffd23e', 12);
           bolt.type = 'orb';
           bolt.radius = 6;
           bolt.life = 2.2;
@@ -585,7 +585,7 @@ class Enemy {
           if (this.chargeTimer > 0.55) {
             this.isCharging = false;
             this.chargeTimer = 0;
-            const seeker = new EnemyBullet(this.x, this.y, this.chargeAngle, 255, '#ff5b3a', 30);
+            const seeker = new EnemyBullet(this.x, this.y, this.chargeAngle, 255, '#ff3d7f', 30);
             seeker.type = 'seeker';
             seeker.radius = 8;
             seeker.homing = true;
@@ -611,12 +611,12 @@ class Enemy {
           const rr = 220 + Math.random() * 160;
           this.x = Math.max(this.radius, Math.min(width - this.radius, playerX + Math.cos(a) * rr));
           this.y = Math.max(this.radius, Math.min(height - this.radius, playerY + Math.sin(a) * rr));
-          window.particles.addShockwave(this.x, this.y, 55, '#a58bff', 4);
+          window.particles.addShockwave(this.x, this.y, 55, '#a55cff', 4);
           this.teleportTimer = 2.0 + Math.random() * 1.5;
         }
         if (this.burstTimer <= 0) {
           [-0.28, 0, 0.28].forEach(o => {
-            const b = new EnemyBullet(this.x, this.y, toPlayerAngle + o, 300, '#a58bff', 16);
+            const b = new EnemyBullet(this.x, this.y, toPlayerAngle + o, 300, '#a55cff', 16);
             b.type = 'orb';
             b.radius = 8;
             b.splitTimer = 0.7;
@@ -638,7 +638,7 @@ class Enemy {
           this.phaseTimer = 0;
           if (window.particles) {
             window.particles.addTrauma(0.65);
-            window.particles.emitRingShockwave(this.x, this.y, 160, this.attackPhase === 2 ? '#ff5b3a' : '#a58bff');
+            window.particles.emitRingShockwave(this.x, this.y, 160, this.attackPhase === 2 ? '#ff3d7f' : '#a55cff');
           }
           if (window.chronoAudio) {
             try {
@@ -668,14 +668,14 @@ class Enemy {
             const count = 10;
             for (let i = 0; i < count; i++) {
               const bAngle = (i / count) * Math.PI * 2 + this.laserAngle;
-              bullets.push(new EnemyBullet(this.x, this.y, bAngle, 220, '#ff5b3a', 16));
+              bullets.push(new EnemyBullet(this.x, this.y, bAngle, 220, '#ff3d7f', 16));
             }
           }
           if (tick % 8 === 0 && tick !== this.lastBossTick2) {
             this.lastBossTick2 = tick;
             // Spiral orbs
             const orbAngle = this.laserAngle * 2.2;
-            const b = new EnemyBullet(this.x, this.y, orbAngle, 240, '#a58bff', 18);
+            const b = new EnemyBullet(this.x, this.y, orbAngle, 240, '#a55cff', 18);
             b.type = 'orb';
             bullets.push(b);
           }
@@ -688,7 +688,7 @@ class Enemy {
             this.lastBossTick = tick;
             // Slicing crescent waves
             for (let k = -1; k <= 1; k++) {
-              const b = new EnemyBullet(this.x, this.y, toPlayerAngle + k * 0.28, 380, '#ffb938', 20);
+              const b = new EnemyBullet(this.x, this.y, toPlayerAngle + k * 0.28, 380, '#ffd23e', 20);
               b.type = 'wave';
               b.radius = 7;
               bullets.push(b);
@@ -699,7 +699,7 @@ class Enemy {
             // Cardinal 4-way cross laser barrage
             for (let c = 0; c < 4; c++) {
               const ca = this.laserAngle + (c * Math.PI) / 2;
-              const b = new EnemyBullet(this.x, this.y, ca, 280, '#a58bff', 18);
+              const b = new EnemyBullet(this.x, this.y, ca, 280, '#a55cff', 18);
               b.type = 'orb';
               bullets.push(b);
             }
@@ -716,7 +716,7 @@ class Enemy {
             p.vx += Math.cos(pullAngle) * 220 * dt;
             p.vy += Math.sin(pullAngle) * 220 * dt;
             if (Math.random() < 0.25 && window.particles) {
-              window.particles.addGravitySpark(this.x, this.y, '#c3b1ff');
+              window.particles.addGravitySpark(this.x, this.y, '#d79bff');
             }
           }
 
@@ -725,7 +725,7 @@ class Enemy {
             // Screen-wide swirling homing void seekers
             for (let s = 0; s < 2; s++) {
               const sa = this.laserAngle * 1.8 + s * Math.PI;
-              const b = new EnemyBullet(this.x, this.y, sa, 260, '#ff5b3a', 22);
+              const b = new EnemyBullet(this.x, this.y, sa, 260, '#ff3d7f', 22);
               b.type = 'seeker';
               b.homing = true;
               b.turnRate = 0.85;
@@ -760,7 +760,7 @@ class Enemy {
 
 // --- ENEMY BULLETS & DEFLECTION SYSTEM ---
 class EnemyBullet {
-  constructor(x, y, angle, speed, color = '#ff5b3a', damage = 20) {
+  constructor(x, y, angle, speed, color = '#ff3d7f', damage = 20) {
     this.x = x;
     this.y = y;
     this.vx = Math.cos(angle) * speed;
@@ -788,7 +788,7 @@ class EnemyBullet {
     if (this.trail.length > 6) this.trail.pop();
 
     if (this.isDeflected) {
-      this.color = '#79e6d0';
+      this.color = '#2ff3ff';
       let closest = null;
       let minD = 400;
       for (const e of enemies) {
@@ -832,7 +832,7 @@ class EnemyBullet {
         this.splitTimer = -1;
         for (let i = -1; i <= 1; i++) {
           const a = Math.atan2(this.vy, this.vx) + i * 0.38;
-          const child = new EnemyBullet(this.x, this.y, a, 360, '#a58bff', 12);
+          const child = new EnemyBullet(this.x, this.y, a, 360, '#a55cff', 12);
           child.type = 'orb-child';
           child.radius = 4;
           child.life = 2.8;
@@ -857,7 +857,7 @@ class EnemyBullet {
       window.chronoAudio.playDeflect();
     }
     if (window.particles && typeof window.particles.emitSparks === 'function') {
-      window.particles.emitSparks(this.x, this.y, 10, '#79e6d0', 1.8);
+      window.particles.emitSparks(this.x, this.y, 10, '#2ff3ff', 1.8);
     }
     return true;
   }
@@ -902,7 +902,7 @@ class EnergyOrb {
       ctx.fillStyle = INK.brass; ctx.fill(); disc(ctx, 0, 0, 1.6, INK.bone);
       ctx.restore(); return;
     }
-    const tone = { health: INK.mint, shield: INK.sky, chrono: INK.bone, overdrive: INK.amber, multiplier: INK.violet, shard: INK.brass }[this.type] || INK.bone;
+    const tone = { health: INK.green, shield: INK.sky, chrono: INK.bone, overdrive: INK.amber, multiplier: INK.violet, shard: INK.brass }[this.type] || INK.bone;
     disc(ctx, 0, 0, 14, INK.enamelDark); ring(ctx, 0, 0, 13, tone, 2);
     ctx.fillStyle = tone;
     if (this.type === 'health') { ctx.fillRect(-2, -6.5, 4, 13); ctx.fillRect(-6.5, -2, 13, 4); }

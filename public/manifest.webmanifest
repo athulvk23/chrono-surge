@@ -5,8 +5,8 @@
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "any",
-  "background_color": "#0d1b21",
-  "theme_color": "#0d1b21",
+  "background_color": "#070614",
+  "theme_color": "#070614",
   "icons": [
     {
       "src": "icon.svg",

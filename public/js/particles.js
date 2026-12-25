@@ -53,7 +53,7 @@ class ParticleEngine {
     this.hitStopTimer = duration;
   }
 
-  addCrossSlash(x, y, radius = 40, color = '#ffb938') {
+  addCrossSlash(x, y, radius = 40, color = '#ffd23e') {
     this.crossSlashes.push({
       x, y, radius, color, life: 1.0, decay: 0.04
     });
@@ -75,7 +75,7 @@ class ParticleEngine {
     }
   }
 
-  addSlashArc(x, y, angle, radius = 110, color = '#79e6d0', width = 14) {
+  addSlashArc(x, y, angle, radius = 110, color = '#2ff3ff', width = 14) {
     this.slashArcs.push({ x, y, angle, radius, color, width, life: 1, decay: 0.055, spin: (Math.random() > .5 ? 1 : -1) * 0.05 });
   }
 
@@ -89,7 +89,7 @@ class ParticleEngine {
   }
 
   // --- STANDARD PARTICLES (SPARKS, SMOKE, GLOW MOTES) ---
-  emitSparks(x, y, count = 12, color = '#79e6d0', speedMultiplier = 1) {
+  emitSparks(x, y, count = 12, color = '#2ff3ff', speedMultiplier = 1) {
     const allowed = Math.max(0, Math.min(count, this.maxParticles - this.particles.length));
     for (let i = 0; i < allowed; i++) {
       const angle = Math.random() * Math.PI * 2;
@@ -108,7 +108,7 @@ class ParticleEngine {
     }
   }
 
-  emitDirectionalSparks(x, y, baseAngle, spread = Math.PI / 3, count = 15, color = '#ff5b3a') {
+  emitDirectionalSparks(x, y, baseAngle, spread = Math.PI / 3, count = 15, color = '#ff3d7f') {
     const allowed = Math.max(0, Math.min(count, this.maxParticles - this.particles.length));
     for (let i = 0; i < allowed; i++) {
       const angle = baseAngle + (Math.random() - 0.5) * spread;
@@ -128,7 +128,7 @@ class ParticleEngine {
   }
 
   // --- LASER CUT TRAIL RIBBON ---
-  addLaserCut(x1, y1, x2, y2, color = '#79e6d0', width = 6) {
+  addLaserCut(x1, y1, x2, y2, color = '#2ff3ff', width = 6) {
     this.laserTrails.push({
       x1, y1, x2, y2,
       width,
@@ -162,7 +162,7 @@ class ParticleEngine {
   }
 
   // --- EXPANDING SHOCKWAVES ---
-  addShockwave(x, y, maxRadius = 120, color = '#79e6d0', duration = 25) {
+  addShockwave(x, y, maxRadius = 120, color = '#2ff3ff', duration = 25) {
     this.shockwaves.push({
       x,
       y,
@@ -175,11 +175,11 @@ class ParticleEngine {
     });
   }
 
-  emitRingShockwave(x, y, maxRadius = 140, color = '#a58bff') {
+  emitRingShockwave(x, y, maxRadius = 140, color = '#a55cff') {
     this.addShockwave(x, y, maxRadius, color, 30);
   }
 
-  addGravitySpark(centerX, centerY, color = '#c3b1ff') {
+  addGravitySpark(centerX, centerY, color = '#d79bff') {
     if (this.particles.length >= this.maxParticles) return;
     const a = Math.random() * Math.PI * 2;
     const r = 120 + Math.random() * 80;
@@ -196,7 +196,7 @@ class ParticleEngine {
   }
 
   // --- FLOATING COMBAT TEXT ---
-  addFloatingText(x, y, text, color = '#ffb938', size = 16, isCrit = false) {
+  addFloatingText(x, y, text, color = '#ffd23e', size = 16, isCrit = false) {
     this.floatingTexts.push({
       x: x + (Math.random() - 0.5) * 20,
       y: y - 10,

@@ -321,7 +321,7 @@ class ChronoGame {
       } else if (modId === 'singularity_convergence') {
         window.augmentManager.applyAugment('singularity_pulse', this.player);
       }
-      window.particles.addFloatingText(this.width / 2, 130, `DAILY MODIFIER: ${dailyConfig.modifier.name}`, '#ffb938', 20, true);
+      window.particles.addFloatingText(this.width / 2, 130, `DAILY MODIFIER: ${dailyConfig.modifier.name}`, '#ffd23e', 20, true);
     }
 
     this.updateAugmentHUD();
@@ -444,7 +444,7 @@ class ChronoGame {
     if (this.tutorialStepBar) this.tutorialStepBar.style.width = `${pct}%`;
 
     if (this.tutorialProgress >= step.targetProgress) {
-      window.particles.addFloatingText(this.player.x, this.player.y - 30, 'STEP COMPLETE!', '#79e6d0', 18, true);
+      window.particles.addFloatingText(this.player.x, this.player.y - 30, 'STEP COMPLETE!', '#2ff3ff', 18, true);
       this.setupTutorialStep(this.tutorialStepIdx + 1);
     }
   }
@@ -458,7 +458,7 @@ class ChronoGame {
       window.progression.saveLocalProfile();
       window.progression.syncToCloud();
     }
-    window.particles.addFloatingText(this.width / 2, this.height / 2, 'TRAINING COMPLETE', '#79e6d0', 26, true);
+    window.particles.addFloatingText(this.width / 2, this.height / 2, 'TRAINING COMPLETE', '#2ff3ff', 26, true);
     this.gameMode = 'endless';
     this.wave = 1;
     this.spawnWaveGroup();
@@ -487,7 +487,7 @@ class ChronoGame {
       }
     }
 
-    const skin = window.progression ? window.progression.getEquippedSkinDef() : { primary: '#79e6d0' };
+    const skin = window.progression ? window.progression.getEquippedSkinDef() : { primary: '#2ff3ff' };
     const isCrit = Math.random() < (this.player.critChance || 0.06);
     const proj = new PlayerProjectile(
       this.player.x + Math.cos(targetAngle) * 18,
@@ -579,7 +579,7 @@ class ChronoGame {
     }
 
     if (window.particles && typeof window.particles.addShockwave === 'function') {
-      window.particles.addShockwave(Math.max(15, Math.min(this.width - 15, pos.x)), Math.max(15, Math.min(this.height - 15, pos.y)), 32, '#ff5b3a', 6);
+      window.particles.addShockwave(Math.max(15, Math.min(this.width - 15, pos.x)), Math.max(15, Math.min(this.height - 15, pos.y)), 32, '#ff3d7f', 6);
     }
 
     this.enemies.push(enemy);
@@ -621,7 +621,7 @@ class ChronoGame {
       this.bossRef = boss;
       this.waveTotalEnemies = 1;
       this.pendingSpawns = 0;
-      window.particles.addFloatingText(this.width / 2, this.height / 2, `APEX OVERLORD, WAVE ${this.wave}`, '#ff5b3a', 28, true);
+      window.particles.addFloatingText(this.width / 2, this.height / 2, `APEX OVERLORD, WAVE ${this.wave}`, '#ff3d7f', 28, true);
       window.particles.addTrauma(0.7);
     } else {
       this.bossHud.classList.add('hidden');
@@ -638,9 +638,9 @@ class ChronoGame {
 
       // Early welcoming guidance for new players
       if (this.wave === 1 && !window.progression?.profile?.tutorialCompleted) {
-        window.particles.addFloatingText(this.width / 2, this.height * 0.36, this.isMobile ? 'HOLD AND DRAG, LET GO TO SLASH' : 'HOLD LEFT CLICK, LET GO TO SLASH', '#79e6d0', 18, true);
+        window.particles.addFloatingText(this.width / 2, this.height * 0.36, this.isMobile ? 'HOLD AND DRAG, LET GO TO SLASH' : 'HOLD LEFT CLICK, LET GO TO SLASH', '#2ff3ff', 18, true);
       } else if (this.wave === 2 && !window.progression?.profile?.tutorialCompleted) {
-        window.particles.addFloatingText(this.width / 2, this.height * 0.36, this.isMobile ? 'TAP EMP TO CLEAR SHOTS' : 'SPACE FIRES AN EMP TO CLEAR SHOTS', '#ffb938', 18, true);
+        window.particles.addFloatingText(this.width / 2, this.height * 0.36, this.isMobile ? 'TAP EMP TO CLEAR SHOTS' : 'SPACE FIRES AN EMP TO CLEAR SHOTS', '#ffd23e', 18, true);
       }
     }
 
@@ -648,7 +648,7 @@ class ChronoGame {
       const mutations = ['LASER GRID', 'ENERGY MINES', 'VOID FIELDS', 'ROTATING BEAMS', 'BLACK HOLE'];
       this.waveMutation = mutations[Math.floor(this.wave / 5 - 1) % mutations.length];
       this.createHazards(config.hazardLevel);
-      window.particles.addFloatingText(this.width / 2, 110, `ARENA MUTATION // ${this.waveMutation}`, '#a58bff', 18, true);
+      window.particles.addFloatingText(this.width / 2, 110, `ARENA MUTATION // ${this.waveMutation}`, '#a55cff', 18, true);
     } else if (!config.isBoss && config.hazardLevel > 0 && this.wave % 3 === 0) {
       this.waveMutation = 'HAZARD SURGE';
       this.createHazards(config.hazardLevel);
@@ -742,7 +742,7 @@ class ChronoGame {
       this.orbs.push(new EnergyOrb(this.player.x - 45, this.player.y, 1, 'health'));
       this.orbs.push(new EnergyOrb(this.player.x + 45, this.player.y, 1, 'shield'));
       if (window.particles && typeof window.particles.addFloatingText === 'function') {
-        window.particles.addFloatingText(this.player.x, this.player.y - 50, 'SECTOR 05 CLEARED: RECOVERY CACHE DEPLOYED!', '#79e6d0', 20, true);
+        window.particles.addFloatingText(this.player.x, this.player.y - 50, 'SECTOR 05 CLEARED: RECOVERY CACHE DEPLOYED!', '#2ff3ff', 20, true);
       }
     }
 
@@ -777,7 +777,7 @@ class ChronoGame {
 
     // Phase 2: Check & Consume Hyper-Slash Chrono Energy
     if (!this.player.consumeEnergy(this.player.hyperSlashCost)) {
-      window.particles?.addFloatingText(this.player.x, this.player.y, `INSUFFICIENT ENERGY (${this.player.hyperSlashCost} REQ)`, '#ff5b3a', 16, true);
+      window.particles?.addFloatingText(this.player.x, this.player.y, `INSUFFICIENT ENERGY (${this.player.hyperSlashCost} REQ)`, '#ff3d7f', 16, true);
       return;
     }
 
@@ -801,7 +801,7 @@ class ChronoGame {
     const baseSlice = this.player.sliceDamage * (isCrit ? 1.6 : 1);
     const sliceDamage = baseSlice * (this.player.isSlowMo && this.player.augments.chronoEdge ? 1 + 0.18 * this.player.augments.chronoEdge : 1);
     const skin = window.progression ? window.progression.getEquippedSkinDef() : null;
-    const coreColor = skin ? skin.primary : (this.player.coreType === 'reaper' ? '#ff5b3a' : (this.player.coreType === 'valkyrie' ? '#ffb938' : '#79e6d0'));
+    const coreColor = skin ? skin.primary : (this.player.coreType === 'reaper' ? '#ff3d7f' : (this.player.coreType === 'valkyrie' ? '#ffd23e' : '#2ff3ff'));
 
     segments.forEach(seg => {
       window.particles.addLaserCut(seg.x1, seg.y1, seg.x2, seg.y2, coreColor, 8);
@@ -829,16 +829,16 @@ class ChronoGame {
             enemy.isMarkedByOverdrive = true;
             enemy.overdriveDamageAccum += sliceDamage * 2.2;
             enemy.overdriveSliceAngle = segAngle;
-            window.particles.addCrossSlash(enemy.x, enemy.y, enemy.radius * 2, '#ffb938');
+            window.particles.addCrossSlash(enemy.x, enemy.y, enemy.radius * 2, '#ffd23e');
             window.particles.triggerHitStop(0.035);
             window.chronoAudio.playComboChord(this.combo + 1);
-            window.particles.addFloatingText(enemy.x, enemy.y, 'TAGGED!', '#ffb938', 16, true);
+            window.particles.addFloatingText(enemy.x, enemy.y, 'TAGGED!', '#ffd23e', 16, true);
             if (this.gameMode === 'tutorial' && this.tutorialStepIdx === 6) {
               this.advanceTutorialProgress(1);
             }
           } else {
             const isKill = enemy.takeDamage(sliceDamage, segAngle);
-            window.particles.addFloatingText(enemy.x, enemy.y, `${isCrit ? 'CRIT ' : ''}-${Math.round(sliceDamage)}`, isCrit ? '#ffb938' : '#f1e7cf', isCrit ? 17 : 14, isCrit);
+            window.particles.addFloatingText(enemy.x, enemy.y, `${isCrit ? 'CRIT ' : ''}-${Math.round(sliceDamage)}`, isCrit ? '#ffd23e' : '#ffffff', isCrit ? 17 : 14, isCrit);
 
             this.player.overdriveCharge = Math.min(100, this.player.overdriveCharge + 8 * (this.player.overdriveGainMult || 1));
 
@@ -867,14 +867,14 @@ class ChronoGame {
                 this.addStylePoints(60);
                 this.player.overdriveCharge = Math.min(100, this.player.overdriveCharge + 12 * (this.player.overdriveGainMult || 1));
                 window.particles.triggerHitStop(0.035);
-                window.particles.addFloatingText(bullet.x, bullet.y, 'PARRY! +5 BONUS', '#79e6d0', 15, true);
+                window.particles.addFloatingText(bullet.x, bullet.y, 'PARRY! +5 BONUS', '#2ff3ff', 15, true);
 
                 if (this.player.augments.shatterNova) {
-                  window.particles.addShockwave(bullet.x, bullet.y, 140, '#ffb938', 20);
+                  window.particles.addShockwave(bullet.x, bullet.y, 140, '#ffd23e', 20);
                 }
               }
             } else {
-              window.particles.addFloatingText(this.player.x, this.player.y, 'PARRY FAILED // LOW ENERGY', '#ff5b3a', 14, false);
+              window.particles.addFloatingText(this.player.x, this.player.y, 'PARRY FAILED // LOW ENERGY', '#ff3d7f', 14, false);
             }
           }
         }
@@ -884,7 +884,7 @@ class ChronoGame {
       if (this.player.augments.singularity) {
         const midX = (seg.x1 + seg.x2) / 2;
         const midY = (seg.y1 + seg.y2) / 2;
-        window.particles.addShockwave(midX, midY, 90, '#a58bff', 15);
+        window.particles.addShockwave(midX, midY, 90, '#a55cff', 15);
         for (const e of this.enemies) {
           if (dist(e.x, e.y, midX, midY) < 180) {
             const pullA = Math.atan2(midY - e.y, midX - e.x);
@@ -911,7 +911,7 @@ class ChronoGame {
           radius: 26,
           life: 2.0,
           maxLife: 2.0,
-          color: '#79e6d0',
+          color: '#2ff3ff',
           damage: burnDmg,
           type: 'afterimage_trail'
         });
@@ -929,9 +929,9 @@ class ChronoGame {
       .slice(0, 3);
 
     nearby.forEach(e => {
-      window.particles.addLaserCut(originX, originY, e.x, e.y, '#ffb938', 3);
+      window.particles.addLaserCut(originX, originY, e.x, e.y, '#ffd23e', 3);
       e.takeDamage(damage);
-      window.particles.emitSparks(e.x, e.y, 6, '#ffb938', 1);
+      window.particles.emitSparks(e.x, e.y, 6, '#ffd23e', 1);
     });
   }
 
@@ -974,7 +974,7 @@ class ChronoGame {
     }
 
     if (this.combo >= 2) {
-      window.particles.addFloatingText(enemy.x, enemy.y, `x${this.combo} CHAIN!`, '#ffb938', 16, true);
+      window.particles.addFloatingText(enemy.x, enemy.y, `x${this.combo} CHAIN!`, '#ffd23e', 16, true);
     }
   }
 
@@ -984,7 +984,7 @@ class ChronoGame {
     const ok = p.triggerParry();
     if (!ok) {
       if (p.parryState === 'RECOVERY') {
-        window.particles?.addFloatingText(p.x, p.y, 'PARRY RECOVERY', '#91a5a4', 14, false);
+        window.particles?.addFloatingText(p.x, p.y, 'PARRY RECOVERY', '#a3a8d0', 14, false);
       }
       return false;
     }
@@ -1002,10 +1002,10 @@ class ChronoGame {
             this.addStylePoints(75);
             p.overdriveCharge = Math.min(100, p.overdriveCharge + 14 * (p.overdriveGainMult || 1));
             window.particles?.triggerHitStop(0.04);
-            window.particles?.addFloatingText(b.x, b.y, 'PARRY! +5 BONUS', '#79e6d0', 16, true);
+            window.particles?.addFloatingText(b.x, b.y, 'PARRY! +5 BONUS', '#2ff3ff', 16, true);
           }
         } else {
-          window.particles?.addFloatingText(p.x, p.y, 'PARRY FAILED // LOW ENERGY', '#ff5b3a', 14, false);
+          window.particles?.addFloatingText(p.x, p.y, 'PARRY FAILED // LOW ENERGY', '#ff3d7f', 14, false);
         }
       }
     }
@@ -1018,16 +1018,16 @@ class ChronoGame {
 
     // Phase 2: Check & Consume EMP Chrono Energy (35 units)
     if (!p.consumeEnergy(p.empCost)) {
-      window.particles?.addFloatingText(p.x, p.y, `INSUFFICIENT ENERGY (${p.empCost} REQ)`, '#ff5b3a', 16, true);
+      window.particles?.addFloatingText(p.x, p.y, `INSUFFICIENT ENERGY (${p.empCost} REQ)`, '#ff3d7f', 16, true);
       return;
     }
 
     window.chronoAudio.playEmpBlast();
     window.particles.addTrauma(0.4);
-    window.particles.addShockwave(p.x, p.y, p.empRadius, '#c3b1ff', 25);
+    window.particles.addShockwave(p.x, p.y, p.empRadius, '#d79bff', 25);
     window.particles.addEmpField(p.x, p.y, p.empRadius);
-    window.particles.emitSparks(p.x, p.y, 34, '#c3b1ff', 2.2);
-    window.particles.addFloatingText(p.x, p.y, 'EMP BLAST!', '#c3b1ff', 20, true);
+    window.particles.emitSparks(p.x, p.y, 34, '#d79bff', 2.2);
+    window.particles.addFloatingText(p.x, p.y, 'EMP BLAST!', '#d79bff', 20, true);
 
     if (this.gameMode === 'tutorial' && this.tutorialStepIdx === 5) {
       this.advanceTutorialProgress(1);
@@ -1036,7 +1036,7 @@ class ChronoGame {
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
       if (dist(p.x, p.y, b.x, b.y) <= p.empRadius) {
-        window.particles.emitSparks(b.x, b.y, 6, '#c3b1ff', 1);
+        window.particles.emitSparks(b.x, b.y, 6, '#d79bff', 1);
         this.bullets.splice(i, 1);
       }
     }
@@ -1048,11 +1048,11 @@ class ChronoGame {
         if (e.isBoss) {
           // Boss Stun Resistance & Anti-Lockout (Phase 4 & 6)
           if (e.empImmunityTimer > 0) {
-            window.particles.addFloatingText(e.x, e.y, 'EMP RESISTED', '#ff5b3a', 15, true);
+            window.particles.addFloatingText(e.x, e.y, 'EMP RESISTED', '#ff3d7f', 15, true);
           } else {
             e.empImmunityTimer = 6.0; // 6s immunity prevents boss stun locks
             e.stunTimer = 0.25;      // Brief interrupt
-            window.particles.addFloatingText(e.x, e.y, 'STAGGERED!', '#ffb938', 16, true);
+            window.particles.addFloatingText(e.x, e.y, 'STAGGERED!', '#ffd23e', 16, true);
             e.vx += Math.cos(angle) * 120;
             e.vy += Math.sin(angle) * 120;
           }
@@ -1089,14 +1089,14 @@ class ChronoGame {
     window.particles.isOverdriveVisuals = true;
 
     window.chronoAudio.playOverdriveActivate();
-    window.particles.addShockwave(this.player.x, this.player.y, 350, '#ffb938', 30);
+    window.particles.addShockwave(this.player.x, this.player.y, 350, '#ffd23e', 30);
     window.particles.addEmpField(this.player.x, this.player.y, 350);
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       window.particles.addOverdriveSlash(this.player.x, this.player.y, a, 160 + (i % 4) * 42);
     }
-    window.particles.emitSparks(this.player.x, this.player.y, 70, '#ff5b3a', 2.8);
-    window.particles.addFloatingText(this.player.x, this.player.y, 'OVERDRIVE', '#ffb938', 30, true);
+    window.particles.emitSparks(this.player.x, this.player.y, 70, '#ff3d7f', 2.8);
+    window.particles.addFloatingText(this.player.x, this.player.y, 'OVERDRIVE', '#ffd23e', 30, true);
     window.particles.addTrauma(0.5);
   }
 
@@ -1112,10 +1112,10 @@ class ChronoGame {
         detonatedCount++;
         enemy.isMarkedByOverdrive = false;
         const isKill = enemy.takeDamage(enemy.overdriveDamageAccum, enemy.overdriveSliceAngle);
-        window.particles.addShockwave(enemy.x, enemy.y, 160, '#ffb938', 25);
+        window.particles.addShockwave(enemy.x, enemy.y, 160, '#ffd23e', 25);
         window.particles.addOverdriveSlash(enemy.x, enemy.y, enemy.overdriveSliceAngle || 0, enemy.radius * 3.2);
-        window.particles.emitDirectionalSparks(enemy.x, enemy.y, enemy.overdriveSliceAngle || 0, Math.PI * 1.2, 34, '#ff5b3a');
-        window.particles.addFloatingText(enemy.x, enemy.y, 'JUDGEMENT CUT!', '#ffb938', 20, true);
+        window.particles.emitDirectionalSparks(enemy.x, enemy.y, enemy.overdriveSliceAngle || 0, Math.PI * 1.2, 34, '#ff3d7f');
+        window.particles.addFloatingText(enemy.x, enemy.y, 'JUDGEMENT CUT!', '#ffd23e', 20, true);
 
         if (isKill) {
           this.handleEnemyKill(enemy, enemy.overdriveSliceAngle);
@@ -1128,7 +1128,7 @@ class ChronoGame {
       window.chronoAudio.playOverdriveDetonation(detonatedCount);
       window.particles.triggerHitStop(0.1);
       window.particles.addTrauma(0.7);
-      window.particles.addFloatingText(this.player.x, this.player.y - 30, `${detonatedCount}x ANNIHILATION!`, '#ff5b3a', 26, true);
+      window.particles.addFloatingText(this.player.x, this.player.y - 30, `${detonatedCount}x ANNIHILATION!`, '#ff3d7f', 26, true);
     }
   }
 
@@ -1212,7 +1212,7 @@ class ChronoGame {
         this.player.shield = Math.min(this.player.maxShield, this.player.shield + 20);
       }
       if (window.particles && typeof window.particles.addFloatingText === 'function') {
-        window.particles.addFloatingText(this.player ? this.player.x : this.width / 2, (this.player ? this.player.y : this.height / 2) - 45, `LEVEL UP! [LVL ${this.level}]`, '#79e6d0', 20, true);
+        window.particles.addFloatingText(this.player ? this.player.x : this.width / 2, (this.player ? this.player.y : this.height / 2) - 45, `LEVEL UP! [LVL ${this.level}]`, '#2ff3ff', 20, true);
       }
       if (window.chronoAudio && typeof window.chronoAudio.playLevelUp === 'function') {
         window.chronoAudio.playLevelUp();
@@ -1351,6 +1351,10 @@ class ChronoGame {
     if (isNewRecord) newRecEl.classList.remove('hidden');
     else newRecEl.classList.add('hidden');
 
+    const gap = document.getElementById('go-gap');
+    if (gap) gap.textContent = isNewRecord ? '' : `${(this.highScore - this.score + 1).toLocaleString()} more points would have beaten your best.`;
+    window.countUp?.('go-score', this.score);
+
     this.hud.classList.add('hidden');
     const goScreen = document.getElementById('screen-gameover');
     goScreen.classList.remove('hidden');
@@ -1471,7 +1475,7 @@ class ChronoGame {
       echo.timer -= dt;
       if (echo.timer <= 0) {
         echo.segments.forEach(seg => {
-          window.particles.addLaserCut(seg.x1, seg.y1, seg.x2, seg.y2, '#ffb938', 4);
+          window.particles.addLaserCut(seg.x1, seg.y1, seg.x2, seg.y2, '#ffd23e', 4);
           for (const e of this.enemies) {
             if (!e.isDead && distToSegment(e.x, e.y, seg.x1, seg.y1, seg.x2, seg.y2) < e.radius + 20) {
               if (e.takeDamage(echo.damage)) {
@@ -1542,11 +1546,11 @@ class ChronoGame {
                 this.addStylePoints(75);
                 this.player.overdriveCharge = Math.min(100, this.player.overdriveCharge + 14 * (this.player.overdriveGainMult || 1));
                 window.particles?.triggerHitStop(0.04);
-                window.particles?.addFloatingText(b.x, b.y, 'PARRY! +5 BONUS', '#79e6d0', 16, true);
+                window.particles?.addFloatingText(b.x, b.y, 'PARRY! +5 BONUS', '#2ff3ff', 16, true);
                 continue;
               }
             } else {
-              window.particles?.addFloatingText(this.player.x, this.player.y, 'PARRY FAILED // LOW ENERGY', '#ff5b3a', 14, false);
+              window.particles?.addFloatingText(this.player.x, this.player.y, 'PARRY FAILED // LOW ENERGY', '#ff3d7f', 14, false);
             }
           }
         }
@@ -1577,25 +1581,25 @@ class ChronoGame {
       if (dist(orb.x, orb.y, this.player.x, this.player.y) < this.player.radius + orb.radius) {
         if (orb.type === 'health') {
           this.player.hp = Math.min(this.player.maxHp, this.player.hp + 25);
-          window.particles.addFloatingText(this.player.x, this.player.y - 20, '+25 HP', '#79e6d0', 16, true);
+          window.particles.addFloatingText(this.player.x, this.player.y - 20, '+25 HP', '#2ff3ff', 16, true);
         } else if (orb.type === 'shield') {
           this.player.shield = Math.min(this.player.maxShield, this.player.shield + 35);
-          window.particles.addFloatingText(this.player.x, this.player.y - 20, '+35 SHIELD', '#7fb4e8', 16, true);
+          window.particles.addFloatingText(this.player.x, this.player.y - 20, '+35 SHIELD', '#4d8dff', 16, true);
         } else if (orb.type === 'chrono') {
           this.player.chronoEnergy = Math.min(this.player.maxChronoEnergy, this.player.chronoEnergy + 50);
-          window.particles.addFloatingText(this.player.x, this.player.y - 20, 'CHRONO SURGE!', '#79e6d0', 16, true);
+          window.particles.addFloatingText(this.player.x, this.player.y - 20, 'CHRONO SURGE!', '#2ff3ff', 16, true);
         } else if (orb.type === 'overdrive') {
           this.player.overdriveCharge = Math.min(100, this.player.overdriveCharge + 25);
-          window.particles.addFloatingText(this.player.x, this.player.y - 20, 'OVERDRIVE +25%', '#ff5b3a', 16, true);
+          window.particles.addFloatingText(this.player.x, this.player.y - 20, 'OVERDRIVE +25%', '#ff3d7f', 16, true);
         } else if (orb.type === 'multiplier') {
           this.addStylePoints(250);
-          window.particles.addFloatingText(this.player.x, this.player.y - 20, 'STYLE BOOST!', '#ffb938', 16, true);
+          window.particles.addFloatingText(this.player.x, this.player.y - 20, 'STYLE BOOST!', '#ffd23e', 16, true);
         } else if (orb.type === 'shard') {
           if (window.progression) {
             window.progression.profile.shards = (window.progression.profile.shards || 0) + 15;
             window.progression.saveLocalProfile();
           }
-          window.particles.addFloatingText(this.player.x, this.player.y - 20, '+15 SHARDS', '#79e6d0', 16, true);
+          window.particles.addFloatingText(this.player.x, this.player.y - 20, '+15 SHARDS', '#2ff3ff', 16, true);
         } else {
           this.addXp(orb.value);
         }
@@ -1661,9 +1665,9 @@ class ChronoGame {
           const a = Math.atan2(this.player.y - h.y, this.player.x - h.x);
           for (let k = -1; k <= 1; k++) {
             const aa = a + k * 0.16;
-            this.bullets.push(new EnemyBullet(h.x, h.y, aa, 260 + this.wave * 4, '#ff5b3a', 9 + this.wave * 0.12));
+            this.bullets.push(new EnemyBullet(h.x, h.y, aa, 260 + this.wave * 4, '#ff3d7f', 9 + this.wave * 0.12));
           }
-          window.particles.emitSparks(h.x, h.y, 10, '#ff5b3a', 1.4);
+          window.particles.emitSparks(h.x, h.y, 10, '#ff3d7f', 1.4);
         }
       }
 
@@ -1693,7 +1697,7 @@ class ChronoGame {
       if (danger && h.cooldown <= 0 && !this.player.isDashing && !this.player.isOverdrive) {
         const dead = this.player.takeDamage(8 + this.wave * 0.45);
         h.cooldown = 0.52;
-        window.particles.emitSparks(this.player.x, this.player.y, 10, h.type === 'field' ? '#a58bff' : '#ff5b3a', 1.2);
+        window.particles.emitSparks(this.player.x, this.player.y, 10, h.type === 'field' ? '#a55cff' : '#ff3d7f', 1.2);
         if (dead) { this.triggerGameOver(); return; }
       }
     }
@@ -1716,7 +1720,7 @@ class ChronoGame {
         for (let i = 0; i < a.bullets; i++) {
           const ang = a.phase + (i * Math.PI * 2) / a.bullets;
           const speed = 190 + this.wave * 3.5;
-          this.bullets.push(new EnemyBullet(a.x, a.y, ang, speed, '#a58bff', 7 + this.wave * 0.08));
+          this.bullets.push(new EnemyBullet(a.x, a.y, ang, speed, '#a55cff', 7 + this.wave * 0.08));
         }
       } else if (a.type === 'crossLaser') {
         a.angle += dt * 0.35;
@@ -1735,7 +1739,7 @@ class ChronoGame {
           if (d < a.radius && a.timer < 0 && !this.player.isOverdrive) {
             a.timer = 0.8;
             this.player.takeDamage(20 + this.wave * 0.5);
-            window.particles.addShockwave(this.player.x, this.player.y, 90, '#a58bff', 14);
+            window.particles.addShockwave(this.player.x, this.player.y, 90, '#a55cff', 14);
           }
         }
       }
@@ -1747,7 +1751,6 @@ class ChronoGame {
   }
 
   syncHUD() {
-    this.hudScore.textContent = this.score.toLocaleString();
     this.hudWave.textContent = this.gameMode === 'tutorial' ? 'Training' : `Wave ${this.wave}`;
     this.hudMultiplier.textContent = `${this.styleMultiplier.toFixed(1)}x`;
     if (this.hudKills) this.hudKills.textContent = this.runKills.toLocaleString();
@@ -1812,9 +1815,10 @@ class ChronoGame {
 
     this.renderArena(ctx);
 
-    // In TITLE, BRIEFING, or ONBOARDING, only the dial is drawn, never frozen combat leftovers.
+    // In TITLE, BRIEFING, or ONBOARDING, only the backdrop is drawn, never frozen combat leftovers.
     if (this.state === 'TITLE' || this.state === 'BRIEFING' || this.state === 'ONBOARDING') {
       ctx.restore();
+      this.renderBloom(ctx);
       return;
     }
 
@@ -1832,6 +1836,8 @@ class ChronoGame {
     window.particles.render(ctx, this.width, this.height, this.player ? this.player.x : 0, this.player ? this.player.y : 0);
 
     ctx.restore();
+    this.renderBloom(ctx);
+    this.renderFeedback();
   }
 
   loop(currentTime) {

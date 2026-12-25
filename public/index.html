@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#0d1b21">
+  <meta name="theme-color" content="#070614">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@600;700;800&family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
@@ -20,6 +20,7 @@
   <div id="game-container">
     <canvas id="game-canvas" aria-label="Chrono Surge arena"></canvas>
     <div id="overdrive-overlay" class="overdrive-overlay"></div>
+    <div id="hurt" class="hurt"></div>
 
     <!-- ================= IN-GAME DISPLAY ================= -->
     <div id="hud" class="hud-layer hidden">
@@ -32,13 +33,11 @@
             <div class="style-meter-track"><div id="style-meter-fill" class="style-meter-fill"></div></div>
           </div>
         </div>
-        <div id="combo-callout" class="combo-callout"><span id="combo-count">0</span><span>combo</span></div>
       </div>
 
       <div class="hud-centre">
-        <span class="hud-small hud-label">Time<b id="hud-time">0:00</b></span>
-        <span id="hud-wave">Wave 1</span>
-        <span class="hud-small hud-label">Kills<b id="hud-kills">0</b></span>
+        <div class="wave-line"><span class="hud-small" id="hud-time">0:00</span><span id="hud-wave">Wave 1</span><span class="hud-small"><b id="hud-kills">0</b> kills</span></div>
+        <div class="wave-track"><div id="wave-fill"></div></div>
       </div>
 
       <div class="hud-right">
@@ -48,6 +47,9 @@
           <div id="augments-list" class="augments-list"></div>
         </div>
       </div>
+
+      <div id="combo-callout" class="combo-callout"><span id="combo-count">0</span><span class="combo-word">chain</span><div class="combo-track"><div id="combo-time"></div></div></div>
+      <div id="callout" class="callout" aria-hidden="true"></div>
 
       <div class="hud-bottom">
         <div class="vitals">
@@ -61,19 +63,19 @@
           </div>
         </div>
         <div class="energy">
-          <div id="chrono-meter-group">
-            <div class="meter-header"><span>Time energy</span><span id="chrono-value" class="meter-val">100%</span></div>
-            <div class="meter-track chrono-track"><div id="chrono-fill" class="meter-fill chrono-fill"></div><i id="mark-slash" class="cost-mark"></i><i id="mark-emp" class="cost-mark"></i></div>
-          </div>
           <div class="abilities">
-            <div class="ability ready"><b>Pulse</b><span data-key="fire">E</span></div>
-            <div class="ability" id="slash-chip"><b>Slash</b><span>Hold click</span></div>
-            <div class="ability" id="emp-meter-group"><b>EMP</b><span id="emp-value">Space</span><div class="ability-track"><div id="emp-fill"></div></div></div>
-            <div class="ability ready" id="parry-chip"><b>Parry</b><span data-key="parry">Q</span></div>
-            <div class="ability" id="overdrive-meter-group"><b>Overdrive</b><span id="overdrive-value">0%</span><div class="ability-track"><div id="overdrive-fill"></div></div></div>
+            <div class="ability ready"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h7M13 6l8 6-8 6z"/></svg><b>Pulse</b><span data-key="fire">E</span></div>
+            <div class="ability" id="slash-chip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M14 4h6v6M4 14v6h6"/></svg><b>Slash</b><span>Hold click</span></div>
+            <div class="ability" id="emp-meter-group"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><b>EMP</b><span id="emp-value">Space</span><div class="ability-track"><div id="emp-fill"></div></div></div>
+            <div class="ability ready" id="parry-chip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><b>Parry</b><span data-key="parry">Q</span></div>
+            <div class="ability" id="overdrive-meter-group"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 5 14h6l-1 8 8-12h-6z"/></svg><b>Overdrive</b><span id="overdrive-value">0%</span><div class="ability-track"><div id="overdrive-fill"></div></div></div>
+          </div>
+          <div id="chrono-meter-group">
+            <div class="meter-track chrono-track"><div id="chrono-fill" class="meter-fill chrono-fill"></div><i id="mark-slash" class="cost-mark"></i><i id="mark-emp" class="cost-mark"></i></div>
+            <div class="meter-header"><span>Time energy</span><span id="chrono-value" class="meter-val">100%</span></div>
           </div>
         </div>
-        <div class="hud-spacer"></div>
+        <div class="run-xp"><span id="run-level">Level 1</span><div class="meter-track"><div id="xp-fill"></div></div></div>
       </div>
 
       <div id="boss-hud" class="boss-hud hidden">
@@ -118,53 +120,51 @@
     <div id="screen-title" class="ui-screen active">
       <div class="menu-shell">
         <div class="menu-brand">
-          <h1 class="game-title">Chrono<span>Surge</span></h1>
+          <h1 class="game-title" aria-label="Chrono Surge"><span class="cut top" aria-hidden="true">Chrono<br>Surge</span><span class="cut low" aria-hidden="true">Chrono<br>Surge</span></h1>
           <p class="tagline">Slow time. Line up the cut. Let go.</p>
+          <button id="btn-start" class="cyber-btn primary-btn menu-main-btn">Play</button>
           <div class="menu-play">
-            <button id="btn-start" class="cyber-btn primary-btn menu-main-btn">Play</button>
             <button id="btn-daily" class="cyber-btn secondary-btn">Daily run<span id="daily-chip" class="chip"></span></button>
             <button id="btn-training" class="cyber-btn secondary-btn">Training</button>
           </div>
         </div>
 
-        <div class="menu-core">
-          <h2 class="section-title">Choose your ship</h2>
-          <div class="core-grid">
+        <div id="hero-stage" class="hero-stage"></div>
+
+        <div class="menu-side">
+          <div class="menu-operative">
+            <div class="op-line"><span id="menu-name" class="menu-name"></span><span id="menu-level" class="menu-level"></span></div>
+            <div class="goal-track"><div id="level-fill"></div></div>
+            <div class="op-line best"><span>Best <b id="title-high-score">0</b></span><span>Wave <b id="title-best-wave">0</b></span><span>Rank <b id="title-max-style">D</b></span><span>Slices <b id="title-total-slices">0</b></span></div>
+          </div>
+          <div class="core-grid" role="group" aria-label="Choose your ship">
             <button class="core-card active" data-core="vanguard" aria-label="Select 01 CORE">
-              <canvas data-ship="vanguard" data-size="84" aria-hidden="true"></canvas>
-              <span><span class="core-name">01 CORE</span><br><span class="core-desc">Balanced. Full shield and hull. A good first ship.</span></span>
+              <canvas data-ship="vanguard" data-size="64" aria-hidden="true"></canvas>
+              <span class="core-text"><span class="core-name">01 CORE</span><span class="core-desc">Balanced all-rounder</span></span>
+              <span class="core-stats"><span><i>Armour</i><u style="--v:100%"></u></span><span><i>Slash</i><u style="--v:76%"></u></span><span><i>EMP</i><u style="--v:82%"></u></span></span>
             </button>
             <button class="core-card" data-core="reaper" aria-label="Select 02 SPECTER">
-              <canvas data-ship="reaper" data-size="84" aria-hidden="true"></canvas>
-              <span><span class="core-name">02 SPECTER</span><br><span class="core-desc">Longest, hardest slash. Thinner shield and hull.</span></span>
+              <canvas data-ship="reaper" data-size="64" aria-hidden="true"></canvas>
+              <span class="core-text"><span class="core-name">02 SPECTER</span><span class="core-desc">Long, deadly slash</span></span>
+              <span class="core-stats"><span><i>Armour</i><u style="--v:78%"></u></span><span><i>Slash</i><u style="--v:100%"></u></span><span><i>EMP</i><u style="--v:82%"></u></span></span>
             </button>
             <button class="core-card" data-core="valkyrie" aria-label="Select 03 NOVA">
-              <canvas data-ship="valkyrie" data-size="84" aria-hidden="true"></canvas>
-              <span><span class="core-name">03 NOVA</span><br><span class="core-desc">Wider EMP and faster pulse fire. Full shield and hull.</span></span>
+              <canvas data-ship="valkyrie" data-size="64" aria-hidden="true"></canvas>
+              <span class="core-text"><span class="core-name">03 NOVA</span><span class="core-desc">Wide blasts, fast guns</span></span>
+              <span class="core-stats"><span><i>Armour</i><u style="--v:100%"></u></span><span><i>Slash</i><u style="--v:76%"></u></span><span><i>EMP</i><u style="--v:100%"></u></span></span>
             </button>
           </div>
+          <div class="goal" data-goal></div>
         </div>
 
-        <div class="menu-foot">
-          <nav class="menu-grid" aria-label="More">
-            <button class="menu-tile" data-open="screen-armory">Armory</button>
-            <button class="menu-tile" data-open="screen-skills">Skills</button>
-            <button class="menu-tile" data-open="screen-achievements">Achievements</button>
-            <button class="menu-tile" data-open="screen-leaderboard">Leaderboard</button>
-            <button class="menu-tile" data-open="screen-profile">Profile</button>
-            <button class="menu-tile" data-open="screen-settings">Settings</button>
-          </nav>
-          <div class="menu-operative">
-            <div id="menu-avatar" class="menu-avatar"></div>
-            <div><div id="menu-name" class="menu-name"></div><div id="menu-level" class="menu-level"></div></div>
-          </div>
-        </div>
-        <div class="meta-stats-row">
-          <div class="meta-item">Best score<span id="title-high-score">0</span></div>
-          <div class="meta-item">Best wave<span id="title-best-wave">0</span></div>
-          <div class="meta-item">Best style<span id="title-max-style">D</span></div>
-          <div class="meta-item">Slices<span id="title-total-slices">0</span></div>
-        </div>
+        <nav class="menu-grid" aria-label="More">
+            <button class="menu-tile" data-open="screen-armory"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 9 6 5-6-1-3 7-3-7-6 1 6-5z"/></svg>Armory</button>
+            <button class="menu-tile" data-open="screen-skills"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7v5M12 12l-6 5M12 12l6 5"/></svg>Skills</button>
+            <button class="menu-tile" data-open="screen-achievements"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3c0 4 2 5 4 5M17 5h4c0 4-2 5-4 5M12 14v4M8 21h8"/></svg>Achievements</button>
+            <button class="menu-tile" data-open="screen-leaderboard"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V12h4v9M10 21V4h4v17M16 21v-6h4v6"/></svg>Leaderboard</button>
+            <button class="menu-tile" data-open="screen-profile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>Profile</button>
+            <button class="menu-tile" data-open="screen-settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</button>
+        </nav>
       </div>
     </div>
 
@@ -214,7 +214,7 @@
         </div>
         <div class="boss-brief">
           <canvas data-enemy="boss" data-size="76" aria-hidden="true"></canvas>
-          <div><span class="boss-brief-label">Every 10 waves: the Apex Overlord</span>It has three phases, and gains wheels and hands with each one. EMP clears its rings of shots.</div>
+          <div><span class="boss-brief-label">Every 10 waves: the Apex Overlord</span>Three phases: armoured, then bladed, then an exposed core. EMP clears its rings of shots.</div>
         </div>
         <div class="briefing-footer"><button id="btn-deploy" class="cyber-btn primary-btn menu-main-btn">Start run</button></div>
       </div>
@@ -235,7 +235,8 @@
     <!-- ================= GAME OVER ================= -->
     <div id="screen-gameover" class="ui-screen hidden">
       <div class="cyber-card gameover-card">
-        <h2 class="gameover-title">Out of time</h2>
+        <h2 class="gameover-title">Run over</h2>
+        <p id="go-gap" class="gameover-sub"></p>
         <div id="go-new-record" class="new-record-banner hidden">New personal best</div>
         <div class="run-stats-grid">
           <div class="run-stat-box"><div class="stat-label">Score</div><div id="go-score" class="stat-value">0</div></div>
@@ -249,6 +250,7 @@
           <div class="run-stat-box"><div class="stat-label">Style</div><div id="go-style" class="stat-value">D</div></div>
         </div>
         <div id="go-rewards-summary" class="rewards-summary">Adding up your rewards…</div>
+        <div class="goal" data-goal></div>
         <div class="action-row">
           <button id="btn-restart" class="cyber-btn primary-btn">Run again</button>
           <button id="btn-menu" class="cyber-btn secondary-btn">Main menu</button>
