@@ -1,7 +1,7 @@
 # ⚡ CHRONO SURGE: BEGINNING ⚡
 *A Fast-Paced Futuristic Arena Action Roguelite with Real-Time Vector Slicing & Time Dilation*
 
-[![Chrono Surge CI](https://github.com/Antigravity/chrono-surge-beginning/actions/workflows/ci.yml/badge.svg)](https://github.com/Antigravity/chrono-surge-beginning/actions)
+[![Chrono Surge CI](https://github.com/athulvk23/chrono-surge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/athulvk23/chrono-surge/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-cyan.svg)](LICENSE)
 [![Platform: Web & Mobile](https://img.shields.io/badge/Platform-Web%20%7C%20Mobile%20PWA-00f0ff.svg)](#)
 
