@@ -53,7 +53,7 @@ class ParticleEngine {
     this.hitStopTimer = duration;
   }
 
-  addCrossSlash(x, y, radius = 40, color = '#ffe600') {
+  addCrossSlash(x, y, radius = 40, color = '#ffb938') {
     this.crossSlashes.push({
       x, y, radius, color, life: 1.0, decay: 0.04
     });
@@ -75,7 +75,7 @@ class ParticleEngine {
     }
   }
 
-  addSlashArc(x, y, angle, radius = 110, color = '#00f0ff', width = 14) {
+  addSlashArc(x, y, angle, radius = 110, color = '#79e6d0', width = 14) {
     this.slashArcs.push({ x, y, angle, radius, color, width, life: 1, decay: 0.055, spin: (Math.random() > .5 ? 1 : -1) * 0.05 });
   }
 
@@ -89,7 +89,7 @@ class ParticleEngine {
   }
 
   // --- STANDARD PARTICLES (SPARKS, SMOKE, GLOW MOTES) ---
-  emitSparks(x, y, count = 12, color = '#00f0ff', speedMultiplier = 1) {
+  emitSparks(x, y, count = 12, color = '#79e6d0', speedMultiplier = 1) {
     const allowed = Math.max(0, Math.min(count, this.maxParticles - this.particles.length));
     for (let i = 0; i < allowed; i++) {
       const angle = Math.random() * Math.PI * 2;
@@ -108,7 +108,7 @@ class ParticleEngine {
     }
   }
 
-  emitDirectionalSparks(x, y, baseAngle, spread = Math.PI / 3, count = 15, color = '#ff0055') {
+  emitDirectionalSparks(x, y, baseAngle, spread = Math.PI / 3, count = 15, color = '#ff5b3a') {
     const allowed = Math.max(0, Math.min(count, this.maxParticles - this.particles.length));
     for (let i = 0; i < allowed; i++) {
       const angle = baseAngle + (Math.random() - 0.5) * spread;
@@ -128,7 +128,7 @@ class ParticleEngine {
   }
 
   // --- LASER CUT TRAIL RIBBON ---
-  addLaserCut(x1, y1, x2, y2, color = '#00f0ff', width = 6) {
+  addLaserCut(x1, y1, x2, y2, color = '#79e6d0', width = 6) {
     this.laserTrails.push({
       x1, y1, x2, y2,
       width,
@@ -162,7 +162,7 @@ class ParticleEngine {
   }
 
   // --- EXPANDING SHOCKWAVES ---
-  addShockwave(x, y, maxRadius = 120, color = '#00f0ff', duration = 25) {
+  addShockwave(x, y, maxRadius = 120, color = '#79e6d0', duration = 25) {
     this.shockwaves.push({
       x,
       y,
@@ -175,11 +175,11 @@ class ParticleEngine {
     });
   }
 
-  emitRingShockwave(x, y, maxRadius = 140, color = '#a64cff') {
+  emitRingShockwave(x, y, maxRadius = 140, color = '#a58bff') {
     this.addShockwave(x, y, maxRadius, color, 30);
   }
 
-  addGravitySpark(centerX, centerY, color = '#e0aaff') {
+  addGravitySpark(centerX, centerY, color = '#c3b1ff') {
     if (this.particles.length >= this.maxParticles) return;
     const a = Math.random() * Math.PI * 2;
     const r = 120 + Math.random() * 80;
@@ -196,7 +196,7 @@ class ParticleEngine {
   }
 
   // --- FLOATING COMBAT TEXT ---
-  addFloatingText(x, y, text, color = '#ffe600', size = 16, isCrit = false) {
+  addFloatingText(x, y, text, color = '#ffb938', size = 16, isCrit = false) {
     this.floatingTexts.push({
       x: x + (Math.random() - 0.5) * 20,
       y: y - 10,
@@ -315,178 +315,6 @@ class ParticleEngine {
     }
   }
 
-  // --- RENDER PASS ---
-  render(ctx, width, height, playerX, playerY) {
-    // 0. Radial Speed Lines if in Overdrive
-    if (this.isOverdriveVisuals && width && height) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const cx = playerX || width / 2;
-      const cy = playerY || height / 2;
-      const linesCount = 28;
-      ctx.strokeStyle = 'rgba(255, 230, 0, 0.45)';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < linesCount; i++) {
-        const angle = (i / linesCount) * Math.PI * 2 + (Date.now() * 0.005);
-        const innerR = 70 + Math.random() * 50;
-        const outerR = Math.max(width, height);
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(angle) * innerR, cy + Math.sin(angle) * innerR);
-        ctx.lineTo(cx + Math.cos(angle) * outerR, cy + Math.sin(angle) * outerR);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-
-    // 1. Draw Laser Trails
-    for (const t of this.laserTrails) {
-      ctx.strokeStyle = t.color;
-      ctx.lineWidth = t.width * t.life;
-      ctx.globalAlpha = t.life;
-      ctx.beginPath();
-      ctx.moveTo(t.x1, t.y1);
-      ctx.lineTo(t.x2, t.y2);
-      ctx.stroke();
-
-      // Core white-hot laser center
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = (t.width * 0.4) * t.life;
-      ctx.beginPath();
-      ctx.moveTo(t.x1, t.y1);
-      ctx.lineTo(t.x2, t.y2);
-      ctx.stroke();
-    }
-
-    // 2. Draw Cross Slashes (Judgement Cut Markers)
-    for (const cs of this.crossSlashes) {
-      ctx.save();
-      ctx.translate(cs.x, cs.y);
-      ctx.globalAlpha = cs.life;
-      ctx.strokeStyle = cs.color;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-cs.radius, -cs.radius);
-      ctx.lineTo(cs.radius, cs.radius);
-      ctx.moveTo(cs.radius, -cs.radius);
-      ctx.lineTo(-cs.radius, cs.radius);
-      ctx.stroke();
-
-      // Glowing center diamond
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-3, -3, 6, 6);
-      ctx.restore();
-    }
-
-    // 3. Draw Shatter Fragments
-    for (const f of this.shatterFragments) {
-      ctx.save();
-      ctx.translate(f.x, f.y);
-      ctx.rotate(f.angle);
-      ctx.globalAlpha = f.life;
-      ctx.strokeStyle = f.color;
-      ctx.fillStyle = f.color + '33'; // translucent fill
-      ctx.lineWidth = 2;
-
-      ctx.beginPath();
-      // Draw semicircle / half-polygon
-      ctx.arc(0, 0, f.radius, (f.side > 0 ? 0 : Math.PI), (f.side > 0 ? Math.PI : Math.PI * 2));
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 4. Draw Standard Particles
-    for (const p of this.particles) {
-      ctx.globalAlpha = p.life;
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 5. Draw Shockwaves
-    for (const sw of this.shockwaves) {
-      ctx.globalAlpha = sw.life;
-      ctx.strokeStyle = sw.color;
-      ctx.lineWidth = 3 * sw.life;
-      ctx.beginPath();
-      ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    ctx.restore();
-
-    // 5. Draw cinematic ability effects
-    if (this.chronoActive && playerX != null) {
-      ctx.save();
-      ctx.translate(playerX, playerY);
-      ctx.globalAlpha = 0.55;
-      ctx.strokeStyle = '#00dfff';
-      ctx.shadowColor = '#00dfff';
-      ctx.shadowBlur = 24;
-      for (let i = 0; i < 3; i++) {
-        const r = 34 + i * 24 + Math.sin(Date.now() * 0.006 + i) * 5;
-        ctx.lineWidth = 2 + i;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, Date.now() * 0.0012 + i, Date.now() * 0.0012 + i + Math.PI * 1.55);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    for (const f of this.chronoFields) {
-      ctx.save(); ctx.translate(f.x, f.y); ctx.globalAlpha = f.life * 0.55;
-      ctx.strokeStyle = '#00eaff'; ctx.shadowColor = '#00eaff'; ctx.shadowBlur = 20;
-      ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
-      ctx.beginPath(); ctx.arc(0, 0, f.radius, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
-    }
-
-    for (const a of this.slashArcs) {
-      ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.angle); ctx.globalAlpha = a.life;
-      ctx.strokeStyle = a.color; ctx.shadowColor = a.color; ctx.shadowBlur = 28; ctx.lineCap = 'round';
-      ctx.lineWidth = a.width * a.life;
-      ctx.beginPath(); ctx.arc(0, 0, a.radius, -0.72, 0.72); ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, a.width * 0.22) * a.life;
-      ctx.beginPath(); ctx.arc(0, 0, a.radius, -0.68, 0.68); ctx.stroke();
-      ctx.restore();
-    }
-
-    for (const f of this.empFields) {
-      ctx.save(); ctx.translate(f.x, f.y); ctx.globalAlpha = f.life;
-      ctx.strokeStyle = '#b000ff'; ctx.shadowColor = '#ff00ff'; ctx.shadowBlur = 32;
-      for (let r = 0; r < f.rings; r++) {
-        const rr = f.radius - r * 18;
-        if (rr <= 0) continue;
-        ctx.lineWidth = 3 - r * 0.5; ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    for (const a of this.overdriveSlashes) {
-      ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.angle); ctx.globalAlpha = a.life;
-      ctx.strokeStyle = '#ff174f'; ctx.shadowColor = '#ff174f'; ctx.shadowBlur = 38; ctx.lineCap = 'round';
-      ctx.lineWidth = a.width * a.life; ctx.beginPath(); ctx.arc(0, 0, a.radius, -0.92, 0.92); ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3 * a.life; ctx.beginPath(); ctx.arc(0, 0, a.radius, -0.86, 0.86); ctx.stroke();
-      ctx.restore();
-    }
-
-    // 6. Draw Floating Texts (Normal composite for crisp typography)
-    ctx.save();
-    for (const ft of this.floatingTexts) {
-      ctx.globalAlpha = Math.max(0, ft.life);
-      ctx.font = `${ft.isCrit ? '900' : '700'} ${ft.size}px Orbitron, Rajdhani, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.fillStyle = ft.color;
-      ctx.shadowColor = ft.color;
-      ctx.shadowBlur = ft.isCrit ? 15 : 6;
-      ctx.fillText(ft.text, ft.x, ft.y);
-    }
-    ctx.restore();
-  }
 }
 
 window.particles = new ParticleEngine();

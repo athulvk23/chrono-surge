@@ -80,8 +80,8 @@
 
   function announceUnlocks(list) {
     for (const u of list || []) {
-      if (u.type === 'achievement') toast(`🏆 ${u.item.name} — +${u.item.rewardShards} shards`, 'gold', 3800);
-      if (u.type === 'skin') toast(`🎨 Skin unlocked: ${u.item.name}`, 'gold', 3800);
+      if (u.type === 'achievement') toast(`Achievement: ${u.item.name}, +${u.item.rewardShards} shards`, 'gold', 3800);
+      if (u.type === 'skin') toast(`Skin unlocked: ${u.item.name}`, 'gold', 3800);
     }
   }
   window.announceUnlocks = announceUnlocks;
@@ -89,7 +89,7 @@
   // ---------- sync status pill ----------
   function bindSyncPill() {
     const pill = $('sync-pill');
-    const labels = { LOCAL: '● Saved on device', SYNCING: '◌ Syncing…', SYNCED: '● Cloud saved', OFFLINE: '● Offline — saved locally' };
+    const labels = { LOCAL: 'Saved on device', SYNCING: 'Syncing…', SYNCED: 'Saved to cloud', OFFLINE: 'Offline, saved on device' };
     prog().onStatusChange((status, msg) => {
       pill.className = `sync-pill status-${status.toLowerCase()}`;
       pill.textContent = labels[status] || status;
@@ -105,7 +105,7 @@
     $('title-max-style').textContent = p.maxStyleRank || 'D';
     $('title-total-slices').textContent = (p.totalSlices || 0).toLocaleString();
     $('menu-name').textContent = p.displayName;
-    $('menu-level').textContent = `Level ${p.level} · ${p.shards.toLocaleString()} shards`;
+    $('menu-level').textContent = `Level ${p.level}, ${p.shards.toLocaleString()} shards`;
     const skin = prog().getEquippedSkinDef();
     const av = $('menu-avatar');
     av.style.setProperty('--skin', skin.primary);
@@ -113,6 +113,7 @@
     document.querySelectorAll('[data-shards]').forEach(el => el.textContent = `${p.shards.toLocaleString()} shards`);
     document.querySelectorAll('.core-card').forEach(c => c.classList.toggle('active', c.dataset.core === p.equippedCore));
     applyDisplaySettings();
+    window.drawPortraits();
   }
   window.refreshAllMetaUI = refreshAllMetaUI;
 
@@ -137,7 +138,7 @@
           <div class="skin-req">${owned ? (equipped ? 'Equipped' : 'Owned') : esc(s.unlockReq)}</div>
         </div>
         <button class="cyber-btn small ${owned ? 'secondary-btn' : 'primary-btn'}" ${equipped || (!owned && !canAfford) ? 'disabled' : ''}>
-          ${equipped ? 'Equipped' : owned ? 'Equip' : `Unlock · ${s.cost}`}
+          ${equipped ? 'Equipped' : owned ? 'Equip' : `Unlock for ${s.cost}`}
         </button>`;
       row.querySelector('.skin-swatch').onclick = () => { previewSkinId = s.id; renderArmory(); };
       row.querySelector('.skin-meta').onclick = () => { previewSkinId = s.id; renderArmory(); };
@@ -206,25 +207,22 @@
       }
       const node = document.createElement('div');
       node.className = `skill-node${maxed ? ' maxed' : ''}${locked ? ' locked' : ''}`;
-      const pips = Array.from({ length: b.maxRank }, (_, i) => `<span class="pip${i < rank ? ' on' : ''}"></span>`).join('');
       const curVal = typeof b.currentValue === 'function' ? b.currentValue(rank) : (rank > 0 ? b.statFormat(rank) : 'Not learned');
       const nextVal = typeof b.nextValue === 'function' ? b.nextValue(rank) : b.statFormat(rank + 1);
       node.innerHTML = `
         <div class="skill-top">
-          <span class="skill-icon">${b.icon}</span>
+          ${window.gauge(rank, b.maxRank, 56, rank)}
           <div>
-            <div class="skill-branch">${esc(b.branch)}</div>
-            <div class="skill-name">${esc(b.name)} <span class="skill-rank-badge">RANK ${rank}/${b.maxRank}</span></div>
+            <div class="skill-name">${esc(b.name)}</div>
           </div>
         </div>
         <p class="skill-desc">${esc(b.desc)}</p>
         <div class="skill-values">
-          <div class="skill-val-row"><span class="val-label">Current:</span> <span class="val-num">${esc(curVal)}</span></div>
-          ${!maxed ? `<div class="skill-val-row next"><span class="val-label">Next Rank:</span> <span class="val-num">${esc(nextVal)}</span></div>` : '<div class="skill-max-badge">MAXED OUT</div>'}
+          <div class="skill-val-row"><span class="val-label">Now:</span> <span class="val-num">${esc(curVal)}</span></div>
+          ${!maxed ? `<div class="skill-val-row next"><span class="val-label">Next rank:</span> <span class="val-num">${esc(nextVal)}</span></div>` : '<div class="skill-max-badge">Fully upgraded</div>'}
         </div>
-        <div class="skill-pips" aria-label="Rank ${rank} of ${b.maxRank}">${pips}</div>
         <button class="cyber-btn small ${locked || maxed ? 'secondary-btn' : 'primary-btn'}" ${locked || maxed || p.shards < cost ? 'disabled' : ''}>
-          ${maxed ? 'Maxed' : locked ? lockText : `Upgrade · ${cost} shards`}
+          ${maxed ? 'Maxed' : locked ? lockText : `Upgrade for ${cost} shards`}
         </button>`;
       node.querySelector('button').onclick = () => {
         const res = prog().purchaseSkill(b.id);
@@ -251,7 +249,7 @@
       if (got) done++;
       const el = document.createElement('div');
       el.className = `ach${got ? ' got' : ''}`;
-      el.innerHTML = `<span class="ach-icon">${got ? a.icon : '🔒'}</span><div><div class="ach-name">${esc(a.name)}</div><div class="ach-desc">${esc(a.desc)}</div><div class="ach-reward">${got ? 'Unlocked' : `Reward: ${a.rewardShards} shards`}</div></div>`;
+      el.innerHTML = `${window.gauge(got ? 1 : 0, 1, 44, got ? '✓' : '')}<div><div class="ach-name">${esc(a.name)}</div><div class="ach-desc">${esc(a.desc)}</div><div class="ach-reward">${got ? 'Unlocked' : `Reward: ${a.rewardShards} shards`}</div></div>`;
       grid.appendChild(el);
     }
     $('ach-count').textContent = `${done} / ${window.ACHIEVEMENTS_CATALOG.length}`;
@@ -261,7 +259,7 @@
   const lbState = { mode: 'endless', sortBy: 'score', page: 1, total: 0 };
   async function loadLeaderboard() {
     const body = $('lb-body');
-    body.innerHTML = '<div class="lb-state">Accessing verified telemetry…</div>';
+    body.innerHTML = '<div class="lb-state">Loading…</div>';
     try {
       const qs = new URLSearchParams({ mode: lbState.mode, sortBy: lbState.sortBy, page: lbState.page, limit: 10 });
       const res = await fetch(`/api/leaderboard?${qs}`);
@@ -272,13 +270,13 @@
       $('lb-prev').disabled = data.page <= 1;
       $('lb-next').disabled = data.page * 10 >= data.total;
       if (!data.entries || !data.entries.length) {
-        body.innerHTML = `<div class="lb-state">${lbState.mode === 'daily' ? 'No verified daily runs recorded today. Be the first operative to claim rank 1!' : 'No verified runs yet. Complete a run to claim the first position.'}</div>`;
+        body.innerHTML = `<div class="lb-state">${lbState.mode === 'daily' ? 'No daily runs yet today. Yours could be the first.' : 'No runs yet. Finish one to take first place.'}</div>`;
         return;
       }
       const me = prog().profile.displayName;
       const fmtT = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-      body.innerHTML = `<table class="lb-table"><thead><tr><th>#</th><th>Operative</th><th>Score</th><th>Wave</th><th>Time</th><th>Style</th></tr></thead><tbody>${
-        data.entries.map(e => `<tr class="${e.displayName === me ? 'me' : ''}"><td>${e.rank}</td><td><span class="lb-dot" style="--c:${(window.SKIN_CATALOG.find(s => s.id === e.skinId) || {}).primary || '#00f0ff'}"></span>${esc(e.displayName)}</td><td>${e.score.toLocaleString()}</td><td>${e.wave}</td><td>${fmtT(e.survivalTime)}</td><td>${esc(e.styleRank)}</td></tr>`).join('')
+      body.innerHTML = `<table class="lb-table"><thead><tr><th>#</th><th>Pilot</th><th>Score</th><th>Wave</th><th>Time</th><th>Style</th></tr></thead><tbody>${
+        data.entries.map(e => `<tr class="${e.displayName === me ? 'me' : ''}"><td>${e.rank}</td><td><span class="lb-dot" style="--c:${(window.SKIN_CATALOG.find(s => s.id === e.skinId) || {}).primary || '#79e6d0'}"></span>${esc(e.displayName)}</td><td>${e.score.toLocaleString()}</td><td>${e.wave}</td><td>${fmtT(e.survivalTime)}</td><td>${esc(e.styleRank)}</td></tr>`).join('')
       }</tbody></table>`;
     } catch (e) {
       // Direct Supabase Query or Honest Local History Fallback (Zero fake bots)
@@ -299,9 +297,9 @@
         $('lb-prev').disabled = true;
         $('lb-next').disabled = true;
         const me = prog().profile.displayName;
-        body.innerHTML = `<table class="lb-table"><thead><tr><th>#</th><th>Operative</th><th>Score</th><th>Wave</th><th>Time</th><th>Style</th></tr></thead><tbody>${
-          entries.map(e => `<tr class="${e.displayName === me ? 'me' : ''}"><td>${e.rank}</td><td><span class="lb-dot" style="--c:${(window.SKIN_CATALOG.find(s => s.id === e.skinId) || {}).primary || '#00f0ff'}"></span>${esc(e.displayName)}</td><td>${e.score.toLocaleString()}</td><td>${e.wave}</td><td>${fmtT(e.survivalTime)}</td><td>${esc(e.styleRank)}</td></tr>`).join('')
-        }</tbody></table><div class="lb-state" style="margin-top:8px;font-size:0.75rem;color:#798ba8;">Direct Cloud Database Telemetry Active</div>`;
+        body.innerHTML = `<table class="lb-table"><thead><tr><th>#</th><th>Pilot</th><th>Score</th><th>Wave</th><th>Time</th><th>Style</th></tr></thead><tbody>${
+          entries.map(e => `<tr class="${e.displayName === me ? 'me' : ''}"><td>${e.rank}</td><td><span class="lb-dot" style="--c:${(window.SKIN_CATALOG.find(s => s.id === e.skinId) || {}).primary || '#79e6d0'}"></span>${esc(e.displayName)}</td><td>${e.score.toLocaleString()}</td><td>${e.wave}</td><td>${fmtT(e.survivalTime)}</td><td>${esc(e.styleRank)}</td></tr>`).join('')
+        }</tbody></table><div class="lb-state" style="margin-top:8px;font-size:0.75rem;color:#91a5a4;">From the online leaderboard.</div>`;
         return;
       }
 
@@ -310,11 +308,11 @@
       if (localRuns.length > 0) {
         const sorted = [...localRuns].sort((a, b) => b.score - a.score).slice(0, 10);
         const me = prog().profile.displayName;
-        body.innerHTML = `<table class="lb-table"><thead><tr><th>#</th><th>Operative</th><th>Score</th><th>Wave</th><th>Time</th><th>Style</th></tr></thead><tbody>${
-          sorted.map((e, idx) => `<tr class="me"><td>${idx + 1}</td><td><span class="lb-dot" style="--c:${(window.SKIN_CATALOG.find(s => s.id === (prog().profile.equippedSkin || 'default_cyan')) || {}).primary || '#00f0ff'}"></span>${esc(me)}</td><td>${e.score.toLocaleString()}</td><td>${e.wave}</td><td>${fmtT(e.survivalTimeSec || e.survivalTime || 0)}</td><td>${esc(e.styleRank || 'B')}</td></tr>`).join('')
-        }</tbody></table><div class="lb-state" style="margin-top:8px;font-size:0.75rem;color:#798ba8;">Local Device Verified Telemetry (Server offline)</div>`;
+        body.innerHTML = `<table class="lb-table"><thead><tr><th>#</th><th>Pilot</th><th>Score</th><th>Wave</th><th>Time</th><th>Style</th></tr></thead><tbody>${
+          sorted.map((e, idx) => `<tr class="me"><td>${idx + 1}</td><td><span class="lb-dot" style="--c:${(window.SKIN_CATALOG.find(s => s.id === (prog().profile.equippedSkin || 'default_cyan')) || {}).primary || '#79e6d0'}"></span>${esc(me)}</td><td>${e.score.toLocaleString()}</td><td>${e.wave}</td><td>${fmtT(e.survivalTimeSec || e.survivalTime || 0)}</td><td>${esc(e.styleRank || 'B')}</td></tr>`).join('')
+        }</tbody></table><div class="lb-state" style="margin-top:8px;font-size:0.75rem;color:#91a5a4;">Showing runs from this device. The online leaderboard is not available.</div>`;
       } else {
-        body.innerHTML = `<div class="lb-state">No verified runs recorded yet. Complete a run to claim the first position.</div>`;
+        body.innerHTML = `<div class="lb-state">No runs yet. Finish one to see it here.</div>`;
       }
     }
   }
@@ -346,13 +344,13 @@
     const hist = p.runHistory || [];
     $('run-history').innerHTML = hist.length
       ? hist.slice(0, 8).map(r => `<div class="run-row"><span>${new Date(r.timestamp).toLocaleDateString()}</span><span>${esc(r.mode || 'endless')}</span><span>W${r.wave}</span><strong>${r.score.toLocaleString()}</strong></div>`).join('')
-      : '<div class="lb-state">No verified runs recorded yet.</div>';
+      : '<div class="lb-state">No runs yet.</div>';
 
     const signedIn = !!prog().token;
     const badge = $('account-status-badge');
     if (badge) {
       badge.className = signedIn ? 'sync-pill status-cloud' : 'sync-pill status-local';
-      badge.textContent = signedIn ? 'CLOUD OPERATIVE' : 'GUEST MODE';
+      badge.textContent = signedIn ? 'Signed in' : 'Guest';
     }
 
     const formsBox = $('account-forms');
@@ -428,7 +426,7 @@
         const u = $('auth-user').value.trim();
         const pw = $('auth-pass').value;
         if (!u || !pw) {
-          if (errEl) errEl.textContent = 'Enter your callsign/email and security key.';
+          if (errEl) errEl.textContent = 'Enter your callsign or email, and your password.';
           return;
         }
         await prog().loginAccount(u, pw);
@@ -439,11 +437,11 @@
         const email = $('reg-email').value.trim() || null;
         const pw = $('reg-pass').value;
         if (!u || !pw) {
-          if (errEl) errEl.textContent = 'Callsign and security key are required.';
+          if (errEl) errEl.textContent = 'Enter a callsign and a password.';
           return;
         }
         if (pw.length < 6) {
-          if (errEl) errEl.textContent = 'Security key must be at least 6 characters.';
+          if (errEl) errEl.textContent = 'Your password needs at least 6 characters.';
           return;
         }
         await prog().registerAccount(u, pw, email);
@@ -494,8 +492,9 @@
   let capturingAction = null;
 
   function prettyKey(code) {
-    return String(code).replace(/^Key/, '').replace(/^Digit/, '').replace('Space', 'Space').replace(/^Arrow/, '↑').replace('ShiftLeft', 'L-Shift');
+    return String(code ?? '').replace(/^(Key|Digit|Arrow)/, '').replace('ShiftLeft', 'Shift');
   }
+  window.prettyKey = prettyKey;
 
   function renderSettings() {
     const s = prog().profile.settings;
@@ -505,7 +504,6 @@
     $('set-muted').checked = s.muted;
     $('set-reduced').checked = s.reducedMotion;
     $('set-contrast').checked = s.highContrast;
-    $('set-crt').checked = s.crtEnabled;
     $('set-aim').checked = s.aimAssist;
     $('set-touch').value = s.mobileControlsMode;
     const list = $('keybind-list');
@@ -527,7 +525,6 @@
     s.muted = $('set-muted').checked;
     s.reducedMotion = $('set-reduced').checked;
     s.highContrast = $('set-contrast').checked;
-    s.crtEnabled = $('set-crt').checked;
     s.aimAssist = $('set-aim').checked;
     s.mobileControlsMode = $('set-touch').value;
     window.chronoAudio.setVolumes(s.masterVolume, s.musicVolume, s.sfxVolume, s.muted);
@@ -539,10 +536,11 @@
 
   function applyDisplaySettings() {
     const s = prog().profile.settings;
+    s.keyBindings = { ...DEFAULT_BINDS, ...s.keyBindings }; // older saves lack newer actions
     document.body.classList.toggle('reduced-motion', !!s.reducedMotion);
     document.body.classList.toggle('high-contrast', !!s.highContrast);
-    $('crt-overlay').classList.toggle('disabled', !s.crtEnabled);
-    $('sound-icon').textContent = s.muted ? '🔇' : '🔊';
+    $('sound-icon').textContent = s.muted ? 'Sound off' : 'Sound on';
+    document.querySelectorAll('[data-key]').forEach(el => { el.textContent = prettyKey(s.keyBindings[el.dataset.key]); });
     if (typeof window.updateTouchControlsVisibility === 'function') window.updateTouchControlsVisibility();
   }
   window.applyDisplaySettings = applyDisplaySettings;
@@ -564,6 +562,7 @@
     capturingAction = null;
     prog().saveLocalProfile();
     renderSettings();
+    applyDisplaySettings();
   }, true);
 
   // ---------- wiring ----------
@@ -614,8 +613,8 @@
     setupCallsignCheck();
 
     ['set-master', 'set-music', 'set-sfx'].forEach(id => $(id).addEventListener('input', saveSettings));
-    ['set-muted', 'set-reduced', 'set-contrast', 'set-crt', 'set-aim', 'set-touch'].forEach(id => $(id).addEventListener('change', saveSettings));
-    $('btn-reset-keys').onclick = () => { prog().profile.settings.keyBindings = { ...DEFAULT_BINDS }; prog().saveLocalProfile(); renderSettings(); toast('Controls reset', 'info'); };
+    ['set-muted', 'set-reduced', 'set-contrast', 'set-aim', 'set-touch'].forEach(id => $(id).addEventListener('change', saveSettings));
+    $('btn-reset-keys').onclick = () => { prog().profile.settings.keyBindings = { ...DEFAULT_BINDS }; prog().saveLocalProfile(); renderSettings(); applyDisplaySettings(); toast('Controls reset', 'info'); };
     $('btn-fullscreen').onclick = toggleFullscreen;
     $('btn-replay-tutorial')?.addEventListener('click', () => {
       UI.closePanel('screen-settings');
@@ -624,9 +623,8 @@
         titleEl.classList.remove('active');
         titleEl.classList.add('hidden');
       }
-      if (window.game && typeof window.game.startNewGame === 'function') {
-        window.game.startNewGame(window.game.activeCore || 'vanguard', 'tutorial');
-      }
+      UI.hide('screen-pause');
+      window.chronoGame.startNewGame(prog().profile.equippedCore || 'vanguard', 'tutorial');
       if (typeof window.updateTouchControlsVisibility === 'function') window.updateTouchControlsVisibility();
     });
     $('btn-export-save').onclick = () => {

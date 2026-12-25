@@ -274,7 +274,7 @@ class PlayerVessel {
       window.chronoAudio.playDeflect();
     }
     if (window.particles && typeof window.particles.addShockwave === 'function') {
-      window.particles.addShockwave(this.x, this.y, this.parryRadius, '#00f0ff', 14);
+      window.particles.addShockwave(this.x, this.y, this.parryRadius, '#79e6d0', 14);
     }
     return true;
   }
@@ -367,208 +367,19 @@ class PlayerVessel {
       this.shieldRechargeTimer = this.shieldRechargeDelay;
       this.invulnerableTimer = 2.5;
       if (window.particles && typeof window.particles.addShockwave === 'function') {
-        window.particles.addShockwave(this.x, this.y, 250, '#ffe600', 35);
-        window.particles.addFloatingText(this.x, this.y, 'TEMPORAL REWIND!', '#ffe600', 22, true);
+        window.particles.addShockwave(this.x, this.y, 250, '#ffb938', 35);
+        window.particles.addFloatingText(this.x, this.y, 'TEMPORAL REWIND!', '#ffb938', 22, true);
       }
       return false;
     }
 
     return this.hp <= 0;
   }
-
-  render(ctx, isSlowMo, aimX, aimY, width, height) {
-    ctx.save();
-
-    const skin = window.progression ? window.progression.getEquippedSkinDef() : {
-      primary: this.coreType === 'reaper' ? '#ff0055' : (this.coreType === 'valkyrie' ? '#ffe600' : '#00f0ff'),
-      secondary: '#087dff',
-      trail: this.coreType === 'reaper' ? '255, 0, 85' : (this.coreType === 'valkyrie' ? '255, 230, 0' : '0, 240, 255'),
-      hullShape: 'arrowhead'
-    };
-
-    // 1. Draw ribbon trail with equipped skin color
-    if (this.trail.length > 2) {
-      ctx.beginPath();
-      ctx.moveTo(this.trail[0].x, this.trail[0].y);
-      for (let i = 1; i < this.trail.length; i++) {
-        ctx.lineTo(this.trail[i].x, this.trail[i].y);
-      }
-      ctx.strokeStyle = `rgba(${skin.trail}, 0.36)`;
-      ctx.lineWidth = 6;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-    }
-
-    // 2. Draw Aim Trajectory & Bounce Forecast if Slow-Mo active
-    if (isSlowMo && aimX !== undefined) {
-      const segments = this.calculateTrajectory(aimX, aimY, width, height);
-
-      segments.forEach((seg, idx) => {
-        ctx.save();
-        ctx.strokeStyle = idx === 0 ? skin.primary : '#ffe600';
-        ctx.lineWidth = 3;
-        ctx.setLineDash([8, 6]);
-
-        ctx.beginPath();
-        ctx.moveTo(seg.x1, seg.y1);
-        ctx.lineTo(seg.x2, seg.y2);
-        ctx.stroke();
-
-        ctx.setLineDash([]);
-        ctx.fillStyle = idx === 0 ? skin.primary : '#ffe600';
-        ctx.beginPath();
-        ctx.arc(seg.x2, seg.y2, 5, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = idx === 0 ? skin.primary : '#ffe600';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(seg.x2, seg.y2, 10 + Math.sin(Date.now() * 0.01) * 3, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      });
-    }
-
-    // 3. Draw Player Core Ship
-    ctx.translate(this.x, this.y);
-
-    // Active Skill Parry Barrier Visual (Phase 3)
-    if (this.parryState === 'ACTIVE') {
-      ctx.save();
-      ctx.strokeStyle = '#00f0ff';
-      ctx.shadowColor = '#00f0ff';
-      ctx.shadowBlur = 22;
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, this.parryRadius * (1 - (this.parryTimer / this.parryWindow) * 0.12), 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.globalAlpha = 0.18;
-      ctx.fillStyle = '#00f0ff';
-      ctx.fill();
-      ctx.restore();
-    }
-
-    if (this.invulnerableTimer > 0 && Math.floor(Date.now() / 60) % 2 === 0) {
-      ctx.globalAlpha = 0.4;
-    }
-
-    const coreGlow = skin.primary;
-    ctx.shadowColor = coreGlow;
-    ctx.shadowBlur = 18;
-
-    if (aimX !== undefined && (isSlowMo || Math.hypot(this.vx, this.vy) <= 10)) {
-      this.angle = Math.atan2(aimY - this.y, aimX - this.x);
-    } else if (Math.hypot(this.vx, this.vy) > 10) {
-      this.angle = Math.atan2(this.vy, this.vx);
-    }
-    ctx.rotate(this.angle);
-
-    // Layered energy halo & orbital satellites
-    ctx.save();
-    ctx.globalAlpha = 0.18;
-    ctx.strokeStyle = coreGlow;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, 0, this.radius * 2.05 + Math.sin(Date.now() * 0.008) * 2, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.globalAlpha = 0.6;
-    ctx.lineWidth = 1.5;
-    const satCount = skin.hullShape === 'archon' ? 6 : (skin.hullShape === 'phantom' ? 4 : 3);
-    for (let i = 0; i < satCount; i++) {
-      const a = (i * Math.PI * 2) / satCount + Date.now() * 0.0018;
-      ctx.save();
-      ctx.rotate(a);
-      ctx.beginPath();
-      ctx.moveTo(this.radius * 1.9, 0);
-      ctx.lineTo(this.radius * 2.65, -3);
-      ctx.lineTo(this.radius * 2.85, 3);
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.restore();
-
-    // Hull Geometry based on Official Sci-Fi Reference Sheet:
-    // 01 CORE (3-blade Tri-Spiral Shuriken), 02 SPECTER (Twin Dagger Stealth), 03 NOVA (6-point Sunburst Crystal)
-    ctx.fillStyle = '#060d1a';
-    ctx.strokeStyle = coreGlow;
-    ctx.lineWidth = 2.8;
-
-    ctx.beginPath();
-    if (skin.hullShape === 'scythe') {
-      // 02 SPECTER / VOID REAPER — Aerodynamic twin dagger-blades + needle nose
-      ctx.moveTo(this.radius * 1.65, 0);
-      ctx.lineTo(this.radius * 0.4, -this.radius * 0.35);
-      ctx.lineTo(-this.radius * 0.3, -this.radius * 1.35);
-      ctx.lineTo(-this.radius * 1.15, -this.radius * 0.75);
-      ctx.lineTo(-this.radius * 0.45, 0);
-      ctx.lineTo(-this.radius * 1.15, this.radius * 0.75);
-      ctx.lineTo(-this.radius * 0.3, this.radius * 1.35);
-      ctx.lineTo(this.radius * 0.4, this.radius * 0.35);
-    } else if (skin.hullShape === 'valkyrie') {
-      // 03 NOVA / PULSE VALKYRIE — 6-point Radiant Sunburst Crystalline Star
-      for (let i = 0; i < 12; i++) {
-        const a = (i * Math.PI) / 6;
-        const r = (i % 2 === 0) ? this.radius * 1.55 : this.radius * 0.55;
-        const px = Math.cos(a) * r;
-        const py = Math.sin(a) * r;
-        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-      }
-    } else if (skin.hullShape === 'phantom') {
-      // Diamond Void Stealth Hull
-      ctx.moveTo(this.radius * 1.45, 0);
-      ctx.lineTo(0, -this.radius * 1.05);
-      ctx.lineTo(-this.radius * 1.1, -this.radius * 0.4);
-      ctx.lineTo(-this.radius * 0.65, 0);
-      ctx.lineTo(-this.radius * 1.1, this.radius * 0.4);
-      ctx.lineTo(0, this.radius * 1.05);
-    } else if (skin.hullShape === 'archon') {
-      // Sovereign Crown Chassis
-      ctx.moveTo(this.radius * 1.6, 0);
-      ctx.lineTo(this.radius * 0.3, -this.radius * 0.6);
-      ctx.lineTo(-this.radius * 0.2, -this.radius * 1.3);
-      ctx.lineTo(-this.radius * 1.0, -this.radius * 0.5);
-      ctx.lineTo(-this.radius * 0.5, 0);
-      ctx.lineTo(-this.radius * 1.0, this.radius * 0.5);
-      ctx.lineTo(-this.radius * 0.2, this.radius * 1.3);
-      ctx.lineTo(this.radius * 0.3, this.radius * 0.6);
-    } else {
-      // 01 CORE / VANGUARD (Default) — 3-Blade Curved Tri-Spiral Shuriken Star
-      for (let i = 0; i < 3; i++) {
-        const baseAngle = (i * Math.PI * 2) / 3;
-        const tipX = Math.cos(baseAngle) * this.radius * 1.55;
-        const tipY = Math.sin(baseAngle) * this.radius * 1.55;
-        const curveX = Math.cos(baseAngle + 0.55) * this.radius * 0.85;
-        const curveY = Math.sin(baseAngle + 0.55) * this.radius * 0.85;
-        const notchX = Math.cos(baseAngle + (Math.PI / 3)) * this.radius * 0.42;
-        const notchY = Math.sin(baseAngle + (Math.PI / 3)) * this.radius * 0.42;
-        if (i === 0) ctx.moveTo(tipX, tipY);
-        else ctx.lineTo(tipX, tipY);
-        ctx.quadraticCurveTo(curveX, curveY, notchX, notchY);
-      }
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Inner glowing core ring & central crystal
-    ctx.strokeStyle = skin.secondary || '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, this.radius * 0.45, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  }
 }
 
 // --- PLAYER PRIMARY PULSE PROJECTILE ---
 class PlayerProjectile {
-  constructor(x, y, angle, damage = 36, color = '#00f0ff', isCrit = false) {
+  constructor(x, y, angle, damage = 36, color = '#79e6d0', isCrit = false) {
     this.x = x;
     this.y = y;
     const speed = 980;
@@ -577,7 +388,7 @@ class PlayerProjectile {
     this.angle = angle;
     this.radius = isCrit ? 6 : 4.5;
     this.damage = isCrit ? damage * 1.75 : damage;
-    this.color = isCrit ? '#ffe600' : color;
+    this.color = isCrit ? '#ffb938' : color;
     this.isCrit = isCrit;
     this.life = 1.4;
   }
@@ -589,25 +400,6 @@ class PlayerProjectile {
     if (this.x < -30 || this.x > width + 30 || this.y < -30 || this.y > height + 30) {
       this.life = 0;
     }
-  }
-
-  render(ctx) {
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    ctx.rotate(this.angle);
-    ctx.shadowColor = this.color;
-    ctx.shadowBlur = 12;
-    ctx.fillStyle = this.color;
-    ctx.beginPath();
-    ctx.moveTo(12, 0);
-    ctx.lineTo(-8, -3.5);
-    ctx.lineTo(-4, 0);
-    ctx.lineTo(-8, 3.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(-2, -1.2, 8, 2.4);
-    ctx.restore();
   }
 }
 
@@ -641,7 +433,7 @@ class Enemy {
         this.hp = 70 + wave * 10;
         this.maxHp = this.hp;
         this.speed = 170 + Math.min(80, wave * 5);
-        this.color = '#ff0055';
+        this.color = '#ff5b3a';
         this.scoreVal = 100;
         break;
 
@@ -652,7 +444,7 @@ class Enemy {
         this.hp = 110 + wave * 15;
         this.maxHp = this.hp;
         this.speed = 90;
-        this.color = '#ffe600';
+        this.color = '#ffb938';
         this.scoreVal = 200;
         this.chargeTimer = 0;
         this.chargeDuration = Math.max(2.2, 3.0 - wave * 0.08);
@@ -666,7 +458,7 @@ class Enemy {
         this.hp = 320 + wave * 45;
         this.maxHp = this.hp;
         this.speed = 70;
-        this.color = '#ff0055';
+        this.color = '#e8344e';
         this.scoreVal = 350;
         this.shootTimer = 0;
         break;
@@ -676,7 +468,7 @@ class Enemy {
         this.hp = 125 + wave * 18;
         this.maxHp = this.hp;
         this.speed = 130 + Math.min(100, wave * 4);
-        this.color = '#a64cff';
+        this.color = '#a58bff';
         this.scoreVal = 300;
         this.teleportTimer = 1.8 + Math.random() * 1.2;
         this.burstTimer = 0.8;
@@ -688,7 +480,7 @@ class Enemy {
         this.hp = 2400 + wave * 600;
         this.maxHp = this.hp;
         this.speed = 85;
-        this.color = '#ff0055';
+        this.color = '#ff5b3a';
         this.scoreVal = 5000;
         this.attackPhase = 0;
         this.phaseTimer = 0;
@@ -703,7 +495,7 @@ class Enemy {
       this.shootTimer = (this.shootTimer || 0) + dt;
       if (this.shootTimer > 1.8 && this.dummyShoots) {
         const toPlayerAngle = Math.atan2(playerY - this.y, playerX - this.x);
-        const b = new EnemyBullet(this.x, this.y, toPlayerAngle, 320, '#ff174f', 10);
+        const b = new EnemyBullet(this.x, this.y, toPlayerAngle, 320, '#ff5b3a', 10);
         bullets.push(b);
         this.shootTimer = 0;
       }
@@ -734,11 +526,11 @@ class Enemy {
         this.angle = toPlayerAngle;
         this.shootTimer = (this.shootTimer || 0) + dt;
         if (this.shootTimer > Math.max(1.05, 1.65 - this.wave * 0.018)) {
-          const b = new EnemyBullet(this.x + Math.cos(toPlayerAngle) * this.radius, this.y + Math.sin(toPlayerAngle) * this.radius, toPlayerAngle, 470, '#ff174f', 18);
+          const b = new EnemyBullet(this.x + Math.cos(toPlayerAngle) * this.radius, this.y + Math.sin(toPlayerAngle) * this.radius, toPlayerAngle, 470, '#ff5b3a', 18);
           b.type = 'basic';
           b.radius = 5;
           bullets.push(b);
-          window.particles.emitSparks(this.x, this.y, 5, '#ff174f', 1.1);
+          window.particles.emitSparks(this.x, this.y, 5, '#ff5b3a', 1.1);
           this.shootTimer = 0;
         }
         break;
@@ -767,7 +559,7 @@ class Enemy {
           wave.wavePhase = 0;
           wave.life = 4.5;
           bullets.push(wave);
-          const bolt = new EnemyBullet(this.x, this.y, toPlayerAngle + Math.PI, 220, '#ffe600', 12);
+          const bolt = new EnemyBullet(this.x, this.y, toPlayerAngle + Math.PI, 220, '#ffb938', 12);
           bolt.type = 'orb';
           bolt.radius = 6;
           bolt.life = 2.2;
@@ -793,7 +585,7 @@ class Enemy {
           if (this.chargeTimer > 0.55) {
             this.isCharging = false;
             this.chargeTimer = 0;
-            const seeker = new EnemyBullet(this.x, this.y, this.chargeAngle, 255, '#ff174f', 30);
+            const seeker = new EnemyBullet(this.x, this.y, this.chargeAngle, 255, '#ff5b3a', 30);
             seeker.type = 'seeker';
             seeker.radius = 8;
             seeker.homing = true;
@@ -819,12 +611,12 @@ class Enemy {
           const rr = 220 + Math.random() * 160;
           this.x = Math.max(this.radius, Math.min(width - this.radius, playerX + Math.cos(a) * rr));
           this.y = Math.max(this.radius, Math.min(height - this.radius, playerY + Math.sin(a) * rr));
-          window.particles.addShockwave(this.x, this.y, 55, '#a64cff', 4);
+          window.particles.addShockwave(this.x, this.y, 55, '#a58bff', 4);
           this.teleportTimer = 2.0 + Math.random() * 1.5;
         }
         if (this.burstTimer <= 0) {
           [-0.28, 0, 0.28].forEach(o => {
-            const b = new EnemyBullet(this.x, this.y, toPlayerAngle + o, 300, '#a64cff', 16);
+            const b = new EnemyBullet(this.x, this.y, toPlayerAngle + o, 300, '#a58bff', 16);
             b.type = 'orb';
             b.radius = 8;
             b.splitTimer = 0.7;
@@ -846,7 +638,7 @@ class Enemy {
           this.phaseTimer = 0;
           if (window.particles) {
             window.particles.addTrauma(0.65);
-            window.particles.emitRingShockwave(this.x, this.y, 160, this.attackPhase === 2 ? '#ff0077' : '#a64cff');
+            window.particles.emitRingShockwave(this.x, this.y, 160, this.attackPhase === 2 ? '#ff5b3a' : '#a58bff');
           }
           if (window.chronoAudio) {
             try {
@@ -876,14 +668,14 @@ class Enemy {
             const count = 10;
             for (let i = 0; i < count; i++) {
               const bAngle = (i / count) * Math.PI * 2 + this.laserAngle;
-              bullets.push(new EnemyBullet(this.x, this.y, bAngle, 220, '#ff174f', 16));
+              bullets.push(new EnemyBullet(this.x, this.y, bAngle, 220, '#ff5b3a', 16));
             }
           }
           if (tick % 8 === 0 && tick !== this.lastBossTick2) {
             this.lastBossTick2 = tick;
             // Spiral orbs
             const orbAngle = this.laserAngle * 2.2;
-            const b = new EnemyBullet(this.x, this.y, orbAngle, 240, '#a64cff', 18);
+            const b = new EnemyBullet(this.x, this.y, orbAngle, 240, '#a58bff', 18);
             b.type = 'orb';
             bullets.push(b);
           }
@@ -896,7 +688,7 @@ class Enemy {
             this.lastBossTick = tick;
             // Slicing crescent waves
             for (let k = -1; k <= 1; k++) {
-              const b = new EnemyBullet(this.x, this.y, toPlayerAngle + k * 0.28, 380, '#ffe600', 20);
+              const b = new EnemyBullet(this.x, this.y, toPlayerAngle + k * 0.28, 380, '#ffb938', 20);
               b.type = 'wave';
               b.radius = 7;
               bullets.push(b);
@@ -907,7 +699,7 @@ class Enemy {
             // Cardinal 4-way cross laser barrage
             for (let c = 0; c < 4; c++) {
               const ca = this.laserAngle + (c * Math.PI) / 2;
-              const b = new EnemyBullet(this.x, this.y, ca, 280, '#d9a7ff', 18);
+              const b = new EnemyBullet(this.x, this.y, ca, 280, '#a58bff', 18);
               b.type = 'orb';
               bullets.push(b);
             }
@@ -924,7 +716,7 @@ class Enemy {
             p.vx += Math.cos(pullAngle) * 220 * dt;
             p.vy += Math.sin(pullAngle) * 220 * dt;
             if (Math.random() < 0.25 && window.particles) {
-              window.particles.addGravitySpark(this.x, this.y, '#e0aaff');
+              window.particles.addGravitySpark(this.x, this.y, '#c3b1ff');
             }
           }
 
@@ -933,7 +725,7 @@ class Enemy {
             // Screen-wide swirling homing void seekers
             for (let s = 0; s < 2; s++) {
               const sa = this.laserAngle * 1.8 + s * Math.PI;
-              const b = new EnemyBullet(this.x, this.y, sa, 260, '#ff0055', 22);
+              const b = new EnemyBullet(this.x, this.y, sa, 260, '#ff5b3a', 22);
               b.type = 'seeker';
               b.homing = true;
               b.turnRate = 0.85;
@@ -964,314 +756,11 @@ class Enemy {
     }
     return false;
   }
-
-  render(ctx, chronoMode = false, performanceMode = false) {
-    ctx.save();
-    const originalColor = this.color;
-    if (chronoMode) {
-      this.color = this.type === 'hunter' ? '#ff7a45' :
-        this.type === 'orbiter' ? '#ffd166' :
-        this.type === 'dasher' ? '#ff3d71' :
-        this.type === 'phantom' ? '#c77dff' : '#ff5a7d';
-    }
-
-    if (this.trail && this.trail.length > 2) {
-      const rgb = this.color === '#ffe600' ? '255,230,0' : (this.color === '#a64cff' ? '166,76,255' : '255,0,85');
-      ctx.lineCap = 'round';
-      const trailStep = performanceMode ? 2 : 1;
-      for (let i = this.trail.length - 1; i > 0; i -= trailStep) {
-        const a = (1 - i / this.trail.length) * 0.42;
-        ctx.strokeStyle = `rgba(${rgb},${a})`;
-        ctx.lineWidth = Math.max(1, this.radius * (1 - i / this.trail.length) * 0.32);
-        ctx.beginPath();
-        ctx.moveTo(this.trail[i].x, this.trail[i].y);
-        ctx.lineTo(this.trail[i - 1].x, this.trail[i - 1].y);
-        ctx.stroke();
-      }
-    }
-
-    ctx.translate(this.x, this.y);
-
-    if (this.type === 'orbiter' && this.chargeTimer > 0.8) {
-      const chargeRatio = (this.chargeTimer - 0.8) / (this.chargeDuration - 0.8);
-      ctx.save();
-      ctx.rotate(this.angle);
-      ctx.strokeStyle = `rgba(255, 230, 0, ${0.2 + chargeRatio * 0.6})`;
-      ctx.lineWidth = 1 + chargeRatio * 2.5;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(800, 0);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    ctx.rotate(this.angle);
-    ctx.strokeStyle = this.color;
-    ctx.lineWidth = 2.5;
-    ctx.fillStyle = '#0a0d18';
-    ctx.shadowColor = this.color;
-    ctx.shadowBlur = performanceMode ? 8 : 22;
-
-    ctx.globalAlpha = performanceMode ? 0.09 : 0.16;
-    ctx.fillStyle = this.color;
-    ctx.beginPath();
-    ctx.arc(0, 0, this.radius * 1.65, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-
-    switch (this.type) {
-      case 'hunter':
-        ctx.beginPath();
-        ctx.moveTo(this.radius * 1.45, 0);
-        ctx.lineTo(-this.radius * 0.55, -this.radius * 0.92);
-        ctx.lineTo(-this.radius * 0.25, -this.radius * 0.18);
-        ctx.lineTo(-this.radius * 1.0, -this.radius * 0.42);
-        ctx.lineTo(-this.radius * 0.62, 0);
-        ctx.lineTo(-this.radius * 1.0, this.radius * 0.42);
-        ctx.lineTo(-this.radius * 0.25, this.radius * 0.18);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#fff';
-        ctx.beginPath();
-        ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-        break;
-      case 'orbiter':
-        ctx.strokeStyle = this.color;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        for (let i = 0; i < 8; i++) {
-          const a = (i * Math.PI) / 4;
-          const r = this.radius * (i % 2 ? 0.84 : 1);
-          const x = Math.cos(a) * r;
-          const y = Math.sin(a) * r;
-          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-        }
-        ctx.closePath();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(0, 0, this.radius * 0.62, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fillStyle = '#fff3a0';
-        ctx.beginPath();
-        ctx.arc(0, 0, 5, 0, Math.PI * 2);
-        ctx.fill();
-        break;
-      case 'dasher':
-        ctx.beginPath();
-        ctx.moveTo(this.radius * 1.55, 0);
-        ctx.lineTo(this.radius * 0.25, -this.radius * 0.28);
-        ctx.lineTo(this.radius * 0.45, -this.radius * 1.0);
-        ctx.lineTo(-this.radius * 0.2, -this.radius * 0.38);
-        ctx.lineTo(-this.radius * 1.05, -this.radius * 0.75);
-        ctx.lineTo(-this.radius * 0.48, 0);
-        ctx.lineTo(-this.radius * 1.05, this.radius * 0.75);
-        ctx.lineTo(-this.radius * 0.2, this.radius * 0.38);
-        ctx.lineTo(this.radius * 0.45, this.radius * 1.0);
-        ctx.lineTo(this.radius * 0.25, this.radius * 0.28);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#ff9db8';
-        ctx.beginPath();
-        ctx.arc(0, 0, 4, 0, Math.PI * 2);
-        ctx.fill();
-        if (this.isCharging) {
-          const pulse = 0.65 + 0.35 * Math.sin(Date.now() * 0.025);
-          ctx.save();
-          ctx.strokeStyle = `rgba(255,23,79,${pulse})`;
-          ctx.lineWidth = 3;
-          ctx.setLineDash([14, 10]);
-          ctx.beginPath();
-          ctx.moveTo(-this.radius * 1.8, 0);
-          ctx.lineTo(this.radius * 16, 0);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.restore();
-        }
-        break;
-      case 'phantom':
-        ctx.beginPath();
-        for (let i = 0; i < 8; i++) {
-          const a = -Math.PI / 2 + (i * Math.PI) / 4;
-          const r = i % 2 ? this.radius * 0.5 : this.radius * 1.25;
-          const x = Math.cos(a) * r;
-          const y = Math.sin(a) * r;
-          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#f4dfff';
-        ctx.beginPath();
-        ctx.arc(0, 0, 5, 0, Math.PI * 2);
-        ctx.fill();
-        break;
-      case 'boss':
-        // Official Sci-Fi Reference Sheet: 3-Phase Boss Silhouettes
-        if (this.attackPhase === 0) {
-          // PHASE 1 — AWAKENED CORE: Fractured crystalline violet cluster + central pulsing eye
-          ctx.strokeStyle = '#a64cff';
-          ctx.lineWidth = 3;
-          for (let layer = 0; layer < 2; layer++) {
-            const rr = this.radius * (1 + layer * 0.28);
-            ctx.rotate(layer * 0.35 + Date.now() * 0.0008);
-            ctx.beginPath();
-            for (let i = 0; i < 12; i++) {
-              const a = (i / 12) * Math.PI * 2;
-              const r = i % 2 ? rr * 0.62 : rr;
-              const x = Math.cos(a) * r;
-              const y = Math.sin(a) * r;
-              i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-            }
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-          }
-          // Glowing violet eye
-          ctx.fillStyle = '#d9a7ff';
-          ctx.beginPath();
-          ctx.arc(0, 0, 16 + Math.sin(Date.now() * 0.008) * 3, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (this.attackPhase === 1) {
-          // PHASE 2 — ASCENDED FORM: Winged Crystalline Deity with 4 spreading energy wings
-          ctx.strokeStyle = '#d9a7ff';
-          ctx.lineWidth = 3;
-          // 4 Spreading Crystal Wings
-          for (let w = -1; w <= 1; w += 2) {
-            // Upper Wing
-            ctx.beginPath();
-            ctx.moveTo(0, -this.radius * 0.3);
-            ctx.lineTo(w * this.radius * 1.8, -this.radius * 1.4);
-            ctx.lineTo(w * this.radius * 1.3, -this.radius * 0.4);
-            ctx.lineTo(w * this.radius * 1.7, 0);
-            ctx.lineTo(0, this.radius * 0.4);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-            // Lower Wing
-            ctx.beginPath();
-            ctx.moveTo(0, this.radius * 0.2);
-            ctx.lineTo(w * this.radius * 1.4, this.radius * 1.2);
-            ctx.lineTo(w * this.radius * 0.8, this.radius * 0.5);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-          }
-          // Central Core Chasis & Crown
-          ctx.beginPath();
-          ctx.moveTo(0, -this.radius * 1.5);
-          ctx.lineTo(this.radius * 0.5, -this.radius * 0.2);
-          ctx.lineTo(0, this.radius * 1.2);
-          ctx.lineTo(-this.radius * 0.5, -this.radius * 0.2);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = '#ff3388';
-          ctx.beginPath();
-          ctx.arc(0, 0, 14, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(0, 0, 5, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          // PHASE 3 — FINAL FORM (COSMIC ARCHON): Celestial Crown, Floating Halo Ring & 6 Grand Crystal Wings
-          // Floating Cosmic Halo Ring
-          ctx.save();
-          ctx.strokeStyle = '#ff0077';
-          ctx.lineWidth = 2.5;
-          ctx.setLineDash([12, 8]);
-          ctx.beginPath();
-          ctx.arc(0, 0, this.radius * 1.95, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.restore();
-
-          // 6 Multi-tier Wing Spans
-          ctx.strokeStyle = '#e0aaff';
-          ctx.lineWidth = 3.2;
-          for (let w = -1; w <= 1; w += 2) {
-            ctx.beginPath();
-            ctx.moveTo(0, -this.radius * 0.5);
-            ctx.lineTo(w * this.radius * 2.2, -this.radius * 1.6);
-            ctx.lineTo(w * this.radius * 1.6, -this.radius * 0.6);
-            ctx.lineTo(w * this.radius * 2.0, 0);
-            ctx.lineTo(w * this.radius * 1.5, this.radius * 0.8);
-            ctx.lineTo(w * this.radius * 1.8, this.radius * 1.5);
-            ctx.lineTo(0, this.radius * 0.8);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-          }
-
-          // Celestial Crown & Singularity Core
-          ctx.beginPath();
-          ctx.moveTo(0, -this.radius * 1.85);
-          ctx.lineTo(this.radius * 0.6, -this.radius * 0.4);
-          ctx.lineTo(this.radius * 0.3, this.radius * 1.35);
-          ctx.lineTo(0, this.radius * 0.9);
-          ctx.lineTo(-this.radius * 0.3, this.radius * 1.35);
-          ctx.lineTo(-this.radius * 0.6, -this.radius * 0.4);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-
-          // Swirling Dark Matter Singularity
-          ctx.fillStyle = '#ff0055';
-          ctx.shadowColor = '#ff0077';
-          ctx.shadowBlur = 25;
-          ctx.beginPath();
-          ctx.arc(0, 0, 18, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(0, 0, 6, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        break;
-    }
-
-    if (this.isMarkedByOverdrive) {
-      ctx.save();
-      ctx.strokeStyle = '#ffe600';
-      ctx.lineWidth = 2.5;
-      ctx.shadowColor = '#ffe600';
-      ctx.shadowBlur = 15;
-
-      const tagR = this.radius * 1.5;
-      const spin = Date.now() * 0.006;
-      ctx.rotate(spin);
-
-      ctx.beginPath();
-      ctx.moveTo(0, -tagR);
-      ctx.lineTo(tagR, 0);
-      ctx.lineTo(0, tagR);
-      ctx.lineTo(-tagR, 0);
-      ctx.closePath();
-      ctx.stroke();
-
-      ctx.fillStyle = '#ff0055';
-      ctx.font = '900 12px Orbitron, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('LOCKED', 0, -tagR - 6);
-      ctx.restore();
-    }
-
-    this.color = originalColor;
-    ctx.restore();
-  }
 }
 
 // --- ENEMY BULLETS & DEFLECTION SYSTEM ---
 class EnemyBullet {
-  constructor(x, y, angle, speed, color = '#ff0055', damage = 20) {
+  constructor(x, y, angle, speed, color = '#ff5b3a', damage = 20) {
     this.x = x;
     this.y = y;
     this.vx = Math.cos(angle) * speed;
@@ -1299,7 +788,7 @@ class EnemyBullet {
     if (this.trail.length > 6) this.trail.pop();
 
     if (this.isDeflected) {
-      this.color = '#00f0ff';
+      this.color = '#79e6d0';
       let closest = null;
       let minD = 400;
       for (const e of enemies) {
@@ -1343,7 +832,7 @@ class EnemyBullet {
         this.splitTimer = -1;
         for (let i = -1; i <= 1; i++) {
           const a = Math.atan2(this.vy, this.vx) + i * 0.38;
-          const child = new EnemyBullet(this.x, this.y, a, 360, '#c15cff', 12);
+          const child = new EnemyBullet(this.x, this.y, a, 360, '#a58bff', 12);
           child.type = 'orb-child';
           child.radius = 4;
           child.life = 2.8;
@@ -1368,95 +857,9 @@ class EnemyBullet {
       window.chronoAudio.playDeflect();
     }
     if (window.particles && typeof window.particles.emitSparks === 'function') {
-      window.particles.emitSparks(this.x, this.y, 10, '#00f0ff', 1.8);
+      window.particles.emitSparks(this.x, this.y, 10, '#79e6d0', 1.8);
     }
     return true;
-  }
-
-  render(ctx) {
-    const angle = Math.atan2(this.vy, this.vx);
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    ctx.rotate(angle);
-
-    if (this.trail && this.trail.length > 1) {
-      ctx.lineCap = 'round';
-      ctx.globalCompositeOperation = 'lighter';
-      for (let i = this.trail.length - 1; i > 0; i--) {
-        const a = (1 - i / this.trail.length) * 0.7;
-        ctx.strokeStyle = this.color;
-        ctx.globalAlpha = a;
-        ctx.lineWidth = Math.max(0.8, this.radius * (1 - i / this.trail.length) * 0.75);
-        ctx.beginPath();
-        ctx.moveTo(this.trail[i].x - this.x, this.trail[i].y - this.y);
-        ctx.lineTo(this.trail[i - 1].x - this.x, this.trail[i - 1].y - this.y);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    ctx.shadowColor = this.color;
-    ctx.shadowBlur = 10;
-    ctx.fillStyle = this.color;
-    if (this.type === 'wave') {
-      for (let i = 0; i < 3; i++) {
-        ctx.globalAlpha = 0.22 + 0.22 * i;
-        ctx.strokeStyle = this.color;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(-i * 9, 0, 10 + i * 6, -Math.PI * 0.72, Math.PI * 0.72);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = '#fff6b0';
-      ctx.beginPath();
-      ctx.arc(5, 0, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (this.type === 'seeker') {
-      ctx.strokeStyle = this.color;
-      ctx.lineWidth = 2;
-      ctx.fillStyle = '#180a19';
-      ctx.beginPath();
-      ctx.moveTo(11, 0);
-      ctx.lineTo(-6, -8);
-      ctx.lineTo(-2, 0);
-      ctx.lineTo(-6, 8);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.arc(2, 0, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (this.type === 'orb' || this.type === 'orb-child') {
-      ctx.strokeStyle = this.color;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(0, 0, this.radius * 1.25, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = this.color;
-      ctx.beginPath();
-      ctx.arc(0, 0, this.radius * 0.82, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.arc(0, 0, this.radius * 0.42, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.fillStyle = this.color;
-      ctx.beginPath();
-      ctx.moveTo(this.radius * 1.8, 0);
-      ctx.lineTo(-this.radius * 0.8, -this.radius * 0.65);
-      ctx.lineTo(-this.radius * 0.3, 0);
-      ctx.lineTo(-this.radius * 0.8, this.radius * 0.65);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.arc(this.radius * 0.2, 0, this.radius * 0.42, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
   }
 }
 
@@ -1489,117 +892,25 @@ class EnergyOrb {
     this.life -= dt;
   }
 
+  // Drawing helpers and colours come from render.js
   render(ctx) {
     ctx.save();
     ctx.translate(this.x, this.y);
-
-    if (this.type === 'health') {
-      // Health: Cyan Medical Cross
-      ctx.shadowColor = '#00f0ff';
-      ctx.shadowBlur = 12;
-      ctx.fillStyle = '#00f0ff';
-      const w = 3.5, l = 9;
-      ctx.fillRect(-w / 2, -l / 2, w, l);
-      ctx.fillRect(-l / 2, -w / 2, l, w);
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(-w / 2, -l / 2, w, l);
-      ctx.strokeRect(-l / 2, -w / 2, l, w);
-    } else if (this.type === 'shield') {
-      // Shield: Concentric Azure Barrier Sphere
-      ctx.shadowColor = '#087dff';
-      ctx.shadowBlur = 12;
-      ctx.strokeStyle = '#087dff';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(8, 125, 255, 0.45)';
-      ctx.beginPath();
-      ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (this.type === 'chrono') {
-      // Chrono Charge: Cyan Stopwatch Dial
-      ctx.shadowColor = '#00f0ff';
-      ctx.shadowBlur = 10;
-      ctx.strokeStyle = '#00f0ff';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
-      ctx.stroke();
-      // Dial needle
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      const na = Date.now() * 0.006;
-      ctx.lineTo(Math.cos(na) * 5, Math.sin(na) * 5);
-      ctx.stroke();
-    } else if (this.type === 'overdrive') {
-      // Overdrive: Crimson Energy Diamond
-      ctx.shadowColor = '#ff0055';
-      ctx.shadowBlur = 14;
-      ctx.fillStyle = '#ff0055';
-      ctx.beginPath();
-      ctx.moveTo(0, -8);
-      ctx.lineTo(7, 0);
-      ctx.lineTo(0, 8);
-      ctx.lineTo(-7, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (this.type === 'multiplier') {
-      // Multiplier: Golden 4-point Star
-      ctx.shadowColor = '#ffe600';
-      ctx.shadowBlur = 12;
-      ctx.fillStyle = '#ffe600';
-      ctx.beginPath();
-      for (let i = 0; i < 8; i++) {
-        const a = (i * Math.PI) / 4;
-        const r = i % 2 ? 3.5 : 8;
-        const px = Math.cos(a) * r;
-        const py = Math.sin(a) * r;
-        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.fill();
-    } else if (this.type === 'shard') {
-      // Shard: Isometric Glowing Cyan 3D Cube
-      ctx.shadowColor = '#00f0ff';
-      ctx.shadowBlur = 12;
-      ctx.strokeStyle = '#00f0ff';
-      ctx.lineWidth = 1.6;
-      ctx.fillStyle = 'rgba(0, 240, 255, 0.35)';
-      ctx.beginPath();
-      ctx.moveTo(0, -7);
-      ctx.lineTo(6, -3.5);
-      ctx.lineTo(6, 3.5);
-      ctx.lineTo(0, 7);
-      ctx.lineTo(-6, 3.5);
-      ctx.lineTo(-6, -3.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0, -7); ctx.lineTo(0, 7);
-      ctx.moveTo(0, 0); ctx.lineTo(6, -3.5);
-      ctx.moveTo(0, 0); ctx.lineTo(-6, -3.5);
-      ctx.stroke();
-    } else {
-      // XP: Quantum Radiant Orb
-      ctx.fillStyle = '#ffe600';
-      ctx.shadowColor = '#ffe600';
-      ctx.shadowBlur = 8;
-      ctx.beginPath();
-      ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(0, 0, 2, 0, Math.PI * 2);
-      ctx.fill();
+    if (this.life < 4) ctx.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(this.life * 4)); // about to vanish
+    if (this.type === 'xp') {
+      poly(ctx, [[0, -6], [4.5, 0], [0, 6], [-4.5, 0]]);
+      ctx.fillStyle = INK.brass; ctx.fill(); disc(ctx, 0, 0, 1.6, INK.bone);
+      ctx.restore(); return;
     }
-
+    const tone = { health: INK.mint, shield: INK.sky, chrono: INK.bone, overdrive: INK.amber, multiplier: INK.violet, shard: INK.brass }[this.type] || INK.bone;
+    disc(ctx, 0, 0, 14, INK.enamelDark); ring(ctx, 0, 0, 13, tone, 2);
+    ctx.fillStyle = tone;
+    if (this.type === 'health') { ctx.fillRect(-2, -6.5, 4, 13); ctx.fillRect(-6.5, -2, 13, 4); }
+    else if (this.type === 'shield') { poly(ctx, [[0, -7], [6, -4], [5, 3], [0, 7], [-5, 3], [-6, -4]]); ctx.fill(); }
+    else if (this.type === 'chrono') { line(ctx, 0, 0, 0, -7, tone, 2.5); line(ctx, 0, 0, 5, 3, tone, 2.5); }
+    else if (this.type === 'overdrive') { poly(ctx, [[2, -8], [-5, 1], [-0.5, 1], [-2, 8], [5, -1], [0.5, -1]]); ctx.fill(); }
+    else if (this.type === 'multiplier') { line(ctx, -4, -4, 4, 4, tone, 3); line(ctx, 4, -4, -4, 4, tone, 3); }
+    else if (this.type === 'shard') { poly(ctx, [[0, -7], [6, -2], [0, 7], [-6, -2]]); ctx.fill(); }
     ctx.restore();
   }
 }

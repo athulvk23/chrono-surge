@@ -19,7 +19,6 @@ window.addEventListener('DOMContentLoaded', () => {
   const briefingScreen = document.getElementById('screen-briefing');
   const pauseScreen = document.getElementById('screen-pause');
   const onboardingScreen = document.getElementById('screen-onboarding');
-  const crtOverlay = document.getElementById('crt-overlay');
   const touchControls = document.getElementById('touch-controls');
 
   // Daily chip date indicator on main menu
@@ -122,7 +121,7 @@ window.addEventListener('DOMContentLoaded', () => {
     btnDaily.addEventListener('click', async () => {
       titleScreen.classList.remove('active');
       titleScreen.classList.add('hidden');
-      if (window.toast) window.toast('Initiating Daily Challenge…', 'info', 1800);
+      if (window.toast) window.toast('Starting the daily run…', 'info', 1800);
       try {
         const res = await fetch('/api/daily');
         if (res.ok) {
@@ -205,7 +204,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if (confirm('Restart current run? Unsaved progress will be lost.')) {
         pauseScreen.classList.remove('active');
         pauseScreen.classList.add('hidden');
-        game.startRun(game.gameMode, game.dailyConfig);
+        game.startNewGame(activeCore, game.gameMode || 'endless', game.dailyConfig);
         updateTouchControlsVisibility();
       }
     });
@@ -265,14 +264,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (btnSound) {
     btnSound.addEventListener('click', () => {
       const isMuted = window.chronoAudio.toggleMute();
-      if (soundIcon) soundIcon.textContent = isMuted ? '🔇' : '🔊';
-    });
-  }
-
-  const btnCrt = document.getElementById('btn-crt-toggle');
-  if (btnCrt) {
-    btnCrt.addEventListener('click', () => {
-      crtOverlay.classList.toggle('disabled');
+      if (soundIcon) soundIcon.textContent = isMuted ? 'Sound off' : 'Sound on';
     });
   }
 
@@ -295,7 +287,9 @@ window.addEventListener('DOMContentLoaded', () => {
   function updateTouchControlsVisibility() {
     if (!touchControls) return;
     const mode = prog()?.profile?.settings?.mobileControlsMode || 'auto';
-    const shouldShow = (game.state === 'PLAYING') && (mode === 'always' || (mode === 'auto' && isTouchDevice));
+    const usesTouch = mode === 'on' || mode === 'always' || (mode === 'auto' && isTouchDevice);
+    const shouldShow = game.state === 'PLAYING' && usesTouch;
+    document.body.classList.toggle('touch-ui', usesTouch);
     touchControls.classList.toggle('hidden', !shouldShow);
   }
   window.updateTouchControlsVisibility = updateTouchControlsVisibility;
@@ -523,7 +517,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
   window.addEventListener('mousedown', (e) => {
     window.chronoAudio.resumeContext();
-    if (game.state !== 'PLAYING') return;
+    // Clicking Pause or Skip must not also start a slash.
+    if (game.state !== 'PLAYING' || e.target.closest?.('button')) return;
 
     if (e.button === 0) {
       // Left Click: Enter Chrono Stasis (Time Dilation Slow-Mo)

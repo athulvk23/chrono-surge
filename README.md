@@ -23,7 +23,7 @@ Designed from the ground up for seamless play on **both desktop (keyboard/mouse/
 - **Chrono Overdrive Ultimate**: Charge the core to 100% and unleash the Judgement Cut multi-slash ultimate.
 - **10-Step Interactive Tutorial**: Complete with live drone targets, progressive skill checks, visual UI highlights, and persistent certification.
 - **Full Progression Ecosystem**:
-  - **The Armory**: 6 unlockable vessel hulls (`default_cyan`, `crimson_eclipse`, `solar_valkyrie`, `void_phantom`, `neon_hyperion`, `omega_chronos`) rendered with unique 2D geometry and live 3D preview.
+  - **The Armory**: 6 unlockable vessel hulls (`default_cyan`, `crimson_eclipse`, `solar_valkyrie`, `void_phantom`, `neon_hyperion`, `omega_chronos`) rendered with unique 2D geometry and a live preview.
   - **Skill Tree**: 6 upgrade branches (`chrono_mastery`, `offensive_systems`, `defensive_systems`, `mobility_thrusters`, `energy_efficiency`, `overdrive_catalyst`) with prerequisite tracking.
   - **Achievements**: 9 distinct combat feats rewarding Chrono Shards.
 - **Game Modes**:

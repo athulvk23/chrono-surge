@@ -1,6 +1,6 @@
 /* Headless, seeded run of the real game code. Prints a hash of the gameplay state so two
    versions of the game can be compared frame by frame. Drawing is never called.
-   Usage: node tests/support/sim.js <path to public/js> [--json] */
+   Usage: node tests/support/sim.js <old public/js> <new public/js> */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -20,7 +20,7 @@ function boot(dir, seed) {
     performance: { now: () => clock }, navigator: { maxTouchPoints: 0 }, localStorage: { getItem: k => store[k] ?? null, setItem(k, v) { store[k] = String(v); } },
     document: { getElementById: id => els[id] || (els[id] = el()), createElement: el, querySelectorAll: () => [], querySelector: () => null, body: el() },
     innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, addEventListener() {} };
-  g.window = g; vm.createContext(g);
+  g.window = g; g.gauge = () => ''; vm.createContext(g);
   for (const f of ['difficulty', 'particles', 'upgrades', 'entities', 'game']) vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), g, { filename: f });
   g.chronoAudio = quiet; vm.runInContext('window.__G = ChronoGame;', g);
   return { g, tick(ms) { clock += ms; } };
@@ -64,6 +64,24 @@ function run(dir, { seed, core, wave, frames = 3600, augment }) {
 }
 
 const SCENARIOS = [];
-for (const [i, wave] of [1, 6, 9, 10, 13, 15, 20, 25, 30, 35, 41, 50].entries()) SCENARIOS.push({ name: `wave ${wave}`, seed: 1000 + i, wave, core: ['vanguard', 'reaper', 'valkyrie'][i % 3], augment: i % 2 ? ['photon_ricochet', 'tesla_arc', 'singularity_pulse'] : null });
+for (const [i, wave] of [1, 6, 9, 10, 13, 15, 20, 25, 30, 35, 41, 50, 33, 42].entries()) SCENARIOS.push({ name: `wave ${wave}`, seed: 1000 + i, wave, core: ['vanguard', 'reaper', 'valkyrie'][i % 3], augment: i % 2 ? ['photon_ricochet', 'tesla_arc', 'singularity_pulse'] : null });
 module.exports = { run, SCENARIOS };
-if (require.main === module) { const out = {}; for (const s of SCENARIOS) out[s.name] = run(path.resolve(process.argv[2]), s); console.log(JSON.stringify(out, null, 1)); }
+if (require.main === module) {
+  // Four workers share the scenarios; each prints its own lines.
+  const [a, b, part] = process.argv.slice(2), WORKERS = 4;
+  if (part === undefined) {
+    let failed = 0, running = WORKERS;
+    for (let i = 0; i < WORKERS; i++) require('child_process').fork(__filename, [a, b, i]).on('exit', code => {
+      if (code !== 0) failed++;
+      if (--running === 0) { console.log(failed ? 'NOT identical (or a worker crashed)' : `All ${SCENARIOS.length} scenarios identical, frame by frame`); process.exit(failed ? 1 : 0); }
+    });
+  } else {
+    let bad = 0;
+    SCENARIOS.filter((_, i) => i % WORKERS === +part).forEach(s => {
+      const x = run(path.resolve(a), s), y = run(path.resolve(b), s), same = x.digest === y.digest; if (!same) bad++;
+      const at = x.marks.findIndex((m, i) => m !== y.marks[i]);
+      console.log(`${same ? 'SAME     ' : 'DIFFERENT'} ${s.name.padEnd(8)} score ${x.score} | ${x.types.join(' ')} | ${x.hazards.join(' ') || 'no hazards'}${same ? '' : ` | first differs before frame ${(at + 1) * 300}`}`);
+    });
+    process.exit(bad ? 1 : 0);
+  }
+}
