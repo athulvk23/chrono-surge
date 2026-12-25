@@ -354,7 +354,7 @@ PlayerVessel.prototype.render = function (ctx, isSlowMo, aimX, aimY, width, heig
   }
   if (isSlowMo && aimX !== undefined) {
     // The band is exactly as wide as the slash that will follow.
-    const canSlash = this.chronoEnergy >= this.hyperSlashCost, color = canSlash ? skin.primary : INK.hot;
+    const canSlash = this.isAiming || this.chronoEnergy >= this.hyperSlashCost, color = canSlash ? skin.primary : INK.hot;
     this.calculateTrajectory(aimX, aimY, width, height).forEach((s, i) => {
       const c = i === 0 ? color : INK.amber;
       band(ctx, s.x1, s.y1, s.x2, s.y2, this.sliceWidth, c, canSlash ? 0.18 : 0.08);
@@ -379,7 +379,7 @@ PlayerVessel.prototype.render = function (ctx, isSlowMo, aimX, aimY, width, heig
   } else if (this.overdriveCharge >= 100) {
     ctx.save(); ctx.setLineDash([6, 8]); ctx.lineDashOffset = -(performance.now() * 0.03) % 14; ring(ctx, 0, 0, r * 2.75, INK.amber, 2.5); ctx.restore();
   }
-  if (this.invulnerableTimer > 0 && Math.floor(performance.now() / 90) % 2 === 0) ctx.globalAlpha = 0.5;
+  if (this.invulnerableTimer > 0 && !this.isProtected && Math.floor(performance.now() / 90) % 2 === 0) ctx.globalAlpha = 0.5;
   if (aimX !== undefined && (isSlowMo || speed <= 10)) this.angle = Math.atan2(aimY - this.y, aimX - this.x);
   else if (speed > 10) this.angle = Math.atan2(this.vy, this.vx);
   ctx.rotate(this.angle);
@@ -608,6 +608,7 @@ ChronoGame.prototype.renderFeedback = function () {
     const { kills, bonus } = this.multiKill; this.multiKill = null;
     call(['Double kill', 'Triple kill', 'Quad kill'][kills - 2] || 'Massacre', `+${bonus.toLocaleString()}`);
   }
+  if (this.announce) { call(this.announce.text, this.announce.sub); this.announce = null; }
   if (RANKS.indexOf(this.styleRank) > RANKS.indexOf(f.rank) && this.styleRank !== 'C') call(`Rank ${this.styleRank}`);
   if (p.hp + p.shield < f.body - 1) replay(el.hurt, 'hit');
   el.hurt.classList.toggle('low', p.hp / p.maxHp <= 0.3 && this.state === 'PLAYING');

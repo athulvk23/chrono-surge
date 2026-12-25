@@ -74,7 +74,7 @@ class PlayerVessel {
 
     this.maxEmp = 100;
     this.empCharge = 100;
-    this.empRadius = 180 * (1 + empRank * 0.05);
+    this.empRadius = 230 * (1 + empRank * 0.05);
     this.empRechargeRate = 12 * (1 + empRank * 0.10);
     this.baseEmpRechargeRate = this.empRechargeRate;
 
@@ -249,7 +249,7 @@ class PlayerVessel {
   }
 
   consumeEnergy(amount) {
-    if (amount <= 0) return true;
+    if (amount <= 0 || this.isOverdrive) return true; // everything is free in Overdrive
     if (this.chronoEnergy < amount) return false;
     this.chronoEnergy = Math.max(0, this.chronoEnergy - amount);
     this.energyRegenTimer = this.energyRegenDelay;
@@ -299,6 +299,18 @@ class PlayerVessel {
       const pad = this.radius + 10;
       let hitWall = false;
 
+      if (maxBounces > 0) {
+        const dx = targetX - startX, dy = targetY - startY;
+        const reach = (from, d, size) => d > 0 ? (size - pad - from) / d : d < 0 ? (pad - from) / d : 1;
+        const t = Math.max(0, Math.min(1, reach(startX, dx, width), reach(startY, dy, height)));
+        if (t < 1) {
+          const wallX = reach(startX, dx, width) <= t, wallY = reach(startY, dy, height) <= t;
+          targetX = wallX ? (dx > 0 ? width - pad : pad) : startX + dx * t;
+          targetY = wallY ? (dy > 0 ? height - pad : pad) : startY + dy * t;
+          hitWall = true;
+        }
+      }
+
       if (targetX < pad) {
         targetX = pad;
         hitWall = true;
@@ -319,7 +331,7 @@ class PlayerVessel {
 
       if (hitWall && b < maxBounces) {
         const segLen = dist(startX, startY, targetX, targetY);
-        remainingDist -= segLen;
+        remainingDist = Math.max(0, remainingDist - segLen) + 200; // a bounce always carries on
         if (remainingDist <= 10) break;
 
         if (targetX === pad || targetX === width - pad) {
@@ -365,10 +377,11 @@ class PlayerVessel {
       this.hp = this.maxHp * 0.5;
       this.shield = this.maxShield * 0.35;
       this.shieldRechargeTimer = this.shieldRechargeDelay;
-      this.invulnerableTimer = 2.5;
+      this.invulnerableTimer = 3;
+      if (this.history?.length) { this.x = this.history[0].x; this.y = this.history[0].y; }
       if (window.particles && typeof window.particles.addShockwave === 'function') {
         window.particles.addShockwave(this.x, this.y, 250, '#ffd23e', 35);
-        window.particles.addFloatingText(this.x, this.y, 'TEMPORAL REWIND!', '#ffd23e', 22, true);
+        window.particles.addFloatingText(this.x, this.y, 'SECOND LIFE!', '#ffd23e', 22, true);
       }
       return false;
     }

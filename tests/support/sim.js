@@ -9,7 +9,7 @@ function boot(dir, seed) {
   const el = () => {
     const e = { style: { setProperty() {} }, dataset: {}, children: [], classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
       textContent: '', innerHTML: '', className: '', setAttribute() {}, addEventListener() {}, focus() {}, querySelector: () => el(), querySelectorAll: () => [],
-      appendChild(c) { e.children.push(c); }, getContext: () => ({ setTransform() {}, clearRect() {} }) };
+      appendChild(c) { e.children.push(c); c.parentElement = e; }, getContext: () => ({ setTransform() {}, clearRect() {} }) };
     e.parentElement = { classList: e.classList, style: e.style }; return e;
   };
   const els = {}; let clock = 0; const math = Object.create(Math); const store = {};
@@ -21,8 +21,8 @@ function boot(dir, seed) {
     document: { getElementById: id => els[id] || (els[id] = el()), createElement: el, querySelectorAll: () => [], querySelector: () => null, body: el() },
     innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, addEventListener() {} };
   g.window = g; g.gauge = () => ''; vm.createContext(g);
-  for (const f of ['difficulty', 'particles', 'upgrades', 'entities', 'game']) vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), g, { filename: f });
-  g.chronoAudio = quiet; vm.runInContext('window.__G = ChronoGame;', g);
+  for (const f of ['difficulty', 'particles', 'upgrades', 'entities', 'game', 'powers']) if (fs.existsSync(path.join(dir, f + '.js'))) vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), g, { filename: f });
+  g.chronoAudio = quiet; vm.runInContext('window.__G = ChronoGame; window.__C = { Enemy, EnemyBullet };', g);
   return { g, tick(ms) { clock += ms; } };
 }
 
@@ -65,7 +65,7 @@ function run(dir, { seed, core, wave, frames = 3600, augment }) {
 
 const SCENARIOS = [];
 for (const [i, wave] of [1, 6, 9, 10, 13, 15, 20, 25, 30, 35, 41, 50, 33, 42].entries()) SCENARIOS.push({ name: `wave ${wave}`, seed: 1000 + i, wave, core: ['vanguard', 'reaper', 'valkyrie'][i % 3], augment: i % 2 ? ['photon_ricochet', 'tesla_arc', 'singularity_pulse'] : null });
-module.exports = { run, SCENARIOS };
+module.exports = { boot, run, SCENARIOS };
 if (require.main === module) {
   // Four workers share the scenarios; each prints its own lines.
   const [a, b, part] = process.argv.slice(2), WORKERS = 4;

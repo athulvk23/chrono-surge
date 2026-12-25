@@ -15,6 +15,8 @@ function createSeededRandom(seedInt) {
 
 const COMBO_TIME = 3;       // seconds a chain lasts without a kill
 const KILL_ENERGY = 8;      // time energy won back per kill, so good slashes lead into more slashes
+// Damage of parried and of merely caught shots, Overdrive gained per parry, energy a slash spends per shot it catches
+const REFLECT = { parry: 75, graze: 20, charge: 8, slashCost: 8 };
 const LEVEL_SLASH_BONUS = 1.05;
 
 const TUTORIAL_STEPS = [
@@ -63,15 +65,15 @@ const TUTORIAL_STEPS = [
   {
     id: 7,
     title: '7. Overdrive',
-    instruction: 'Overdrive is charged. Press F or tap Overdrive, then slash the target.',
+    instruction: 'Overdrive is charged. Press F or tap Overdrive. Slashes are free and hit harder, so cut both targets.',
     highlightId: 'overdrive-meter-group',
     targetProgress: 1
   },
   {
     id: 8,
-    title: '8. Augments',
-    instruction: 'Collect the brass shards, then pick your first augment.',
-    highlightId: 'hud-right-tray',
+    title: '8. Wave powers',
+    instruction: 'Collect the gold gems, then choose a power. Fire it with 1, 2 or 3.',
+    highlightId: 'power-bar',
     targetProgress: 1
   },
   {
@@ -271,6 +273,9 @@ class ChronoGame {
     }
 
     this.player = new PlayerVessel(this.width / 2, this.height / 2, coreType);
+    this.player.parryWindow = 0.3;
+    this.aim = null;
+    this.resetPowers();
     this.playerProjectiles = [];
     this.enemies = [];
     this.bullets = [];
@@ -478,7 +483,7 @@ class ChronoGame {
     if (!this.player || this.player.fireCooldown > 0 || this.state !== 'PLAYING') return;
     this.player.fireCooldown = this.player.fireRate;
 
-    // Auto-aim assist toward closest enemy if Aim Assist is enabled or on mobile
+    // A pulse aimed close to an enemy snaps onto it if Aim Assist is enabled or on mobile
     let targetAngle = Math.atan2(this.mouse.y - this.player.y, this.mouse.x - this.player.x);
     if (window.progression?.profile?.settings?.aimAssist && this.enemies.length > 0 && !this.player.isSlowMo) {
       let closest = null;
@@ -495,6 +500,13 @@ class ChronoGame {
         targetAngle = Math.atan2(closest.y - this.player.y, closest.x - this.player.x);
       }
     }
+
+    let snap = 0.28;
+    for (const e of this.enemies) {
+      const a = Math.atan2(e.y - this.player.y, e.x - this.player.x), off = Math.abs(Math.atan2(Math.sin(a - targetAngle), Math.cos(a - targetAngle)));
+      if (!e.isDead && off < snap) { snap = off; this.snapAngle = a; }
+    }
+    if (snap < 0.28) targetAngle = this.snapAngle;
 
     const skin = window.progression ? window.progression.getEquippedSkinDef() : { primary: '#2ff3ff' };
     const isCrit = Math.random() < (this.player.critChance || 0.06);
@@ -649,7 +661,7 @@ class ChronoGame {
       if (this.wave === 1 && !window.progression?.profile?.tutorialCompleted) {
         window.particles.addFloatingText(this.width / 2, this.height * 0.36, this.isMobile ? 'HOLD AND DRAG, LET GO TO SLASH' : 'HOLD LEFT CLICK, LET GO TO SLASH', '#2ff3ff', 18, true);
       } else if (this.wave === 2 && !window.progression?.profile?.tutorialCompleted) {
-        window.particles.addFloatingText(this.width / 2, this.height * 0.36, this.isMobile ? 'TAP EMP TO CLEAR SHOTS' : 'SPACE FIRES AN EMP TO CLEAR SHOTS', '#ffd23e', 18, true);
+        window.particles.addFloatingText(this.width / 2, this.height * 0.64, this.isMobile ? 'TAP EMP TO CLEAR SHOTS' : 'SPACE FIRES AN EMP TO CLEAR SHOTS', '#ffd23e', 18, true);
       }
     }
 
@@ -728,6 +740,9 @@ class ChronoGame {
       return;
     }
 
+    this.cancelAim();
+    this.readyAllPowers();
+    this.powerFx.laser = this.powerFx.hole = null; this.powerFx.missiles = []; this.powerFx.stop = 0;
     this.waveState = 'INTERMISSION';
     this.state = 'UPGRADE_SELECT';
     this.intermissionTimer = 0;
@@ -781,12 +796,47 @@ class ChronoGame {
   }
 
   // --- HYPER-SLASH KINETIC SLICE EXECUTION ---
-  executeHyperSlash(targetX, targetY) {
+  /* Hold to aim: the slash is paid for up front, so letting go always slashes. */
+  beginAim() {
+    const p = this.player;
+    if (this.state !== 'PLAYING' || !p || this.aim) return;
+    if (!p.consumeEnergy(p.hyperSlashCost)) {
+      window.particles.addFloatingText(p.x, p.y - 30, 'NEED MORE ENERGY', '#ff3d7f', 15, true);
+      return;
+    }
+    this.aim = { cost: p.isOverdrive ? 0 : p.hyperSlashCost };
+    p.isAiming = true;
+    p.isSlowMo = p.chronoEnergy > 0;
+    window.particles.setChronoActive(true, p.x, p.y);
+    window.chronoAudio.setTimeDilation(true);
+  }
+  endAim() {
+    const aim = this.aim;
+    if (!aim) return null;
+    this.aim = null;
+    this.player.isAiming = this.player.isSlowMo = false;
+    window.particles.setChronoActive(false);
+    window.chronoAudio.setTimeDilation(false);
+    return aim;
+  }
+  releaseAim(x, y) {
+    const aim = this.endAim();
+    if (!aim) return;
+    if (this.player.isDashing) this.player.addEnergy(aim.cost);
+    else this.executeHyperSlash(x, y, true);
+  }
+  /* Pausing, losing focus or ending a wave drops the aim and gives the energy back */
+  cancelAim() {
+    const aim = this.endAim();
+    if (aim) this.player.addEnergy(aim.cost);
+  }
+
+  executeHyperSlash(targetX, targetY, paid = false) {
     if (!this.player || this.player.isDashing) return;
 
     // Phase 2: Check & Consume Hyper-Slash Chrono Energy
-    if (!this.player.consumeEnergy(this.player.hyperSlashCost)) {
-      window.particles?.addFloatingText(this.player.x, this.player.y, `INSUFFICIENT ENERGY (${this.player.hyperSlashCost} REQ)`, '#ff3d7f', 16, true);
+    if (!paid && !this.player.consumeEnergy(this.player.hyperSlashCost)) {
+      window.particles?.addFloatingText(this.player.x, this.player.y, 'NEED MORE ENERGY', '#ff3d7f', 15, true);
       return;
     }
 
@@ -821,6 +871,17 @@ class ChronoGame {
 
       const segAngle = Math.atan2(seg.y2 - seg.y1, seg.x2 - seg.x1);
 
+      // Magnet Blade: drag enemies onto the line before the cut lands
+      if (this.player.augments.singularity) {
+        const len2 = (seg.x2 - seg.x1) ** 2 + (seg.y2 - seg.y1) ** 2 || 1, reach = 110 + 60 * this.player.augments.singularity;
+        for (const e of this.enemies) {
+          if (e.isDead || e.isBoss) continue;
+          const t = Math.max(0, Math.min(1, ((e.x - seg.x1) * (seg.x2 - seg.x1) + (e.y - seg.y1) * (seg.y2 - seg.y1)) / len2));
+          const nx = seg.x1 + (seg.x2 - seg.x1) * t, ny = seg.y1 + (seg.y2 - seg.y1) * t, d = dist(e.x, e.y, nx, ny);
+          if (d > sliceWidth && d < reach) { window.particles.addLaserCut(e.x, e.y, nx, ny, '#a55cff', 3); e.x = nx; e.y = ny; this.flashAugment('singularity_pulse'); }
+        }
+      }
+
       for (const enemy of this.enemies) {
         if (enemy.isDead) continue;
         const d = distToSegment(enemy.x, enemy.y, seg.x1, seg.y1, seg.x2, seg.y2);
@@ -837,15 +898,16 @@ class ChronoGame {
 
           if (this.player.isOverdrive) {
             enemy.isMarkedByOverdrive = true;
-            enemy.overdriveDamageAccum += sliceDamage * 2.2;
+            enemy.overdriveDamageAccum += sliceDamage;
             enemy.overdriveSliceAngle = segAngle;
             window.particles.addCrossSlash(enemy.x, enemy.y, enemy.radius * 2, '#ffd23e');
             window.particles.triggerHitStop(0.035);
             window.chronoAudio.playComboChord(this.combo + 1);
-            window.particles.addFloatingText(enemy.x, enemy.y, 'TAGGED!', '#ffd23e', 16, true);
+            window.particles.addFloatingText(enemy.x, enemy.y, `-${Math.round(sliceDamage * 1.5)}`, '#ffd23e', 18, true);
             if (this.gameMode === 'tutorial' && this.tutorialStepIdx === 6) {
               this.advanceTutorialProgress(1);
             }
+            this.hurtEnemy(enemy, sliceDamage * 1.5, segAngle);
           } else {
             const isKill = enemy.takeDamage(sliceDamage, segAngle);
             window.particles.addFloatingText(enemy.x, enemy.y, `${isCrit ? 'CRIT ' : ''}-${Math.round(sliceDamage)}`, isCrit ? '#ffd23e' : '#ffffff', isCrit ? 17 : 14, isCrit);
@@ -854,54 +916,15 @@ class ChronoGame {
 
             if (isKill) {
               this.handleEnemyKill(enemy, segAngle);
-
-              if (this.player.augments.teslaArc) {
-                this.triggerTeslaArc(enemy.x, enemy.y, this.player.augments.teslaArc * 40);
-              }
             }
           }
+          if (this.player.augments.teslaArc) this.triggerTeslaArc(enemy, this.player.augments.teslaArc * 40);
         }
       }
 
-      // Skill-Based Bullet Parry / Deflection (Requires active parry timing window)
-      if (this.player.parryState === 'ACTIVE') {
-        for (const bullet of this.bullets) {
-          if (bullet.isDeflected || bullet.canBeReflected === false) continue;
-          const d = distToSegment(bullet.x, bullet.y, seg.x1, seg.y1, seg.x2, seg.y2);
-          if (d <= bullet.radius + sliceWidth) {
-            if (this.player.chronoEnergy >= this.player.parryCost) {
-              if (bullet.deflect(segAngle)) {
-                // Net cost: parryCost (15) - skillBonus (5) = 10
-                this.player.consumeEnergy(this.player.parryCost - this.player.parrySkillBonus);
-                this.runDeflects++;
-                this.addStylePoints(60);
-                this.player.overdriveCharge = Math.min(100, this.player.overdriveCharge + 12 * (this.player.overdriveGainMult || 1));
-                window.particles.triggerHitStop(0.035);
-                window.particles.addFloatingText(bullet.x, bullet.y, 'PARRY! +5 BONUS', '#2ff3ff', 15, true);
-
-                if (this.player.augments.shatterNova) {
-                  window.particles.addShockwave(bullet.x, bullet.y, 140, '#ffd23e', 20);
-                }
-              }
-            } else {
-              window.particles.addFloatingText(this.player.x, this.player.y, 'PARRY FAILED // LOW ENERGY', '#ff3d7f', 14, false);
-            }
-          }
-        }
-      }
-
-      // Singularity Core Augment
-      if (this.player.augments.singularity) {
-        const midX = (seg.x1 + seg.x2) / 2;
-        const midY = (seg.y1 + seg.y2) / 2;
-        window.particles.addShockwave(midX, midY, 90, '#a55cff', 15);
-        for (const e of this.enemies) {
-          if (dist(e.x, e.y, midX, midY) < 180) {
-            const pullA = Math.atan2(midY - e.y, midX - e.x);
-            e.x += Math.cos(pullA) * 60;
-            e.y += Math.sin(pullA) * 60;
-          }
-        }
+      // The blade also reflects every shot it crosses
+      for (const bullet of this.bullets) {
+        if (distToSegment(bullet.x, bullet.y, seg.x1, seg.y1, seg.x2, seg.y2) <= bullet.radius + sliceWidth && !bullet.isDeflected && this.player.consumeEnergy(REFLECT.slashCost)) this.reflectShot(bullet);
       }
     });
 
@@ -911,7 +934,7 @@ class ChronoGame {
       this.delayedEchos.push({
         segments: JSON.parse(JSON.stringify(segments)),
         timer: 0.5,
-        damage: sliceDamage * 0.7
+        damage: sliceDamage * (0.5 + 0.2 * this.player.augments.quantumEcho)
       });
     }
 
@@ -935,16 +958,56 @@ class ChronoGame {
     }
   }
 
-  triggerTeslaArc(originX, originY, damage) {
-    const nearby = this.enemies
-      .filter(e => !e.isDead && dist(originX, originY, e.x, e.y) < 250)
-      .slice(0, 3);
-
+  triggerTeslaArc(from, damage) {
+    const nearby = this.enemies.filter(e => e !== from && !e.isDead && dist(from.x, from.y, e.x, e.y) < 250).slice(0, 3);
     nearby.forEach(e => {
-      window.particles.addLaserCut(originX, originY, e.x, e.y, '#ffd23e', 3);
-      e.takeDamage(damage);
+      window.particles.addLaserCut(from.x, from.y, e.x, e.y, '#ffd23e', 3);
       window.particles.emitSparks(e.x, e.y, 6, '#ffd23e', 1);
+      this.hurtEnemy(e, damage);
     });
+    if (nearby.length) this.flashAugment('tesla_arc');
+  }
+
+  /* Sends a shot back at the nearest enemy. A timed parry hits hard and pays energy and Overdrive;
+     shots that a slash or the Barrier happen to catch only do a little damage. */
+  reflectShot(b, parried = false) {
+    if (b.isDeflected || b.canBeReflected === false || b.life <= 0) return false;
+    const p = this.player, target = this.nearestEnemy(b.x, b.y, 800);
+    b.deflect(target ? Math.atan2(target.y - b.y, target.x - b.x) : Math.atan2(b.y - p.y, b.x - p.x));
+    b.damage = parried ? REFLECT.parry : REFLECT.graze;
+    b.life = Math.max(b.life, 2.5);
+    if (parried) p.addEnergy(p.parrySkillBonus);
+    p.overdriveCharge = Math.min(100, p.overdriveCharge + (parried ? REFLECT.charge : 1) * (p.overdriveGainMult || 1));
+    this.runDeflects++;
+    this.addStylePoints(75);
+    window.particles.triggerHitStop(0.03);
+    if (this.powerFx.barrier <= 0) window.particles.addFloatingText(b.x, b.y, 'REFLECTED', '#2ff3ff', 14, true);
+    const nova = p.augments.shatterNova;
+    if (nova) {
+      const reach = 110 + 30 * nova;
+      window.particles.addShockwave(b.x, b.y, reach, '#ffd23e', 20);
+      for (const o of this.bullets) if (!o.isDeflected && dist(o.x, o.y, b.x, b.y) < reach) o.life = 0;
+      for (const e of this.enemies) if (dist(e.x, e.y, b.x, b.y) < reach + e.radius) this.hurtEnemy(e, 40 * nova);
+      this.flashAugment('shatter_nova');
+    }
+    return true;
+  }
+
+  /* Runs every frame of the parry, not only the moment it starts */
+  resolveParry() {
+    const p = this.player;
+    for (const b of this.bullets) if (dist(p.x, p.y, b.x, b.y) <= p.parryRadius + b.radius) this.reflectShot(b, true);
+  }
+
+  /* Remembers the last 2 seconds of positions for Second Life */
+  recordHistory(dt) {
+    const p = this.player;
+    this.historyTimer = (this.historyTimer || 0) - dt;
+    if (this.historyTimer > 0) return;
+    this.historyTimer = 0.1;
+    p.history = p.history || [];
+    p.history.push({ x: p.x, y: p.y });
+    if (p.history.length > 20) p.history.shift();
   }
 
   // Several kills with one move pay far more than the same kills one by one
@@ -965,13 +1028,15 @@ class ChronoGame {
     this.combo++;
     this.runKills++;
     this.comboTimer = COMBO_TIME;
+    for (const id in this.powerCooldowns) this.powerCooldowns[id] = Math.max(0, this.powerCooldowns[id] - POWER_KILL_REFUND);
     this.player.chronoEnergy = Math.min(this.player.maxChronoEnergy, this.player.chronoEnergy + KILL_ENERGY);
     if (this.combo > this.runMaxCombo) this.runMaxCombo = this.combo;
 
     window.chronoAudio.playComboChord(this.combo);
 
+    const surge = this.player.isOverdrive && this.player.augments.overdriveSurge ? 2 : 1;
     const dailyBonus = (this.gameMode === 'daily' && this.dailyConfig?.modifier?.id === 'overclocked_swarms') ? 1.35 : 1.0;
-    const pointsGained = Math.round(enemy.scoreVal * this.styleMultiplier * dailyBonus);
+    const pointsGained = Math.round(enemy.scoreVal * this.styleMultiplier * dailyBonus * surge);
     this.score += pointsGained;
     this.addStylePoints(80 + this.combo * 15);
 
@@ -1003,36 +1068,8 @@ class ChronoGame {
   }
 
   triggerParry() {
-    if (!this.player) return false;
-    const p = this.player;
-    const ok = p.triggerParry();
-    if (!ok) {
-      if (p.parryState === 'RECOVERY') {
-        window.particles?.addFloatingText(p.x, p.y, 'PARRY RECOVERY', '#a3a8d0', 14, false);
-      }
-      return false;
-    }
-
-    // Immediately resolve bullets inside parry radius upon activation
-    for (const b of this.bullets) {
-      if (b.isDeflected || b.canBeReflected === false) continue;
-      if (dist(p.x, p.y, b.x, b.y) <= p.parryRadius + b.radius) {
-        if (p.chronoEnergy >= p.parryCost) {
-          const reflectAngle = Math.atan2(b.y - p.y, b.x - p.x) + Math.PI;
-          if (b.deflect(reflectAngle)) {
-            // Apply energy accounting: cost 15, return 5 skill bonus (net 10)
-            p.consumeEnergy(p.parryCost - p.parrySkillBonus);
-            this.runDeflects++;
-            this.addStylePoints(75);
-            p.overdriveCharge = Math.min(100, p.overdriveCharge + 14 * (p.overdriveGainMult || 1));
-            window.particles?.triggerHitStop(0.04);
-            window.particles?.addFloatingText(b.x, b.y, 'PARRY! +5 BONUS', '#2ff3ff', 16, true);
-          }
-        } else {
-          window.particles?.addFloatingText(p.x, p.y, 'PARRY FAILED // LOW ENERGY', '#ff3d7f', 14, false);
-        }
-      }
-    }
+    if (!this.player || !this.player.triggerParry()) return false;
+    this.resolveParry();
     return true;
   }
 
@@ -1042,7 +1079,7 @@ class ChronoGame {
 
     // Phase 2: Check & Consume EMP Chrono Energy (35 units)
     if (!p.consumeEnergy(p.empCost)) {
-      window.particles?.addFloatingText(p.x, p.y, `INSUFFICIENT ENERGY (${p.empCost} REQ)`, '#ff3d7f', 16, true);
+      window.particles?.addFloatingText(p.x, p.y, 'NEED MORE ENERGY', '#ff3d7f', 15, true);
       return;
     }
 
@@ -1062,6 +1099,7 @@ class ChronoGame {
       if (dist(p.x, p.y, b.x, b.y) <= p.empRadius) {
         window.particles.emitSparks(b.x, b.y, 6, '#d79bff', 1);
         this.bullets.splice(i, 1);
+        this.score += 10;
       }
     }
 
@@ -1091,8 +1129,8 @@ class ChronoGame {
         } else {
           // Standard enemies: 1.8s stun
           e.stunTimer = 1.8;
-          e.vx += Math.cos(angle) * 350;
-          e.vy += Math.sin(angle) * 350;
+          e.vx += Math.cos(angle) * 700;
+          e.vy += Math.sin(angle) * 700;
           if (e.takeDamage(100, angle)) {
             this.handleEnemyKill(e, angle);
           }
@@ -1113,6 +1151,9 @@ class ChronoGame {
     window.particles.isOverdriveVisuals = true;
 
     window.chronoAudio.playOverdriveActivate();
+    for (const b of this.bullets) if (dist(b.x, b.y, this.player.x, this.player.y) < 350) b.life = 0;
+    for (const e of this.enemies) if (!e.isDummy && dist(e.x, e.y, this.player.x, this.player.y) < 350) this.hurtEnemy(e, 120);
+    this.player.chronoEnergy = this.player.maxChronoEnergy;
     window.particles.addShockwave(this.player.x, this.player.y, 350, '#ffd23e', 30);
     window.particles.addEmpField(this.player.x, this.player.y, 350);
     for (let i = 0; i < 12; i++) {
@@ -1140,7 +1181,7 @@ class ChronoGame {
         window.particles.addShockwave(enemy.x, enemy.y, 160, '#ffd23e', 25);
         window.particles.addOverdriveSlash(enemy.x, enemy.y, enemy.overdriveSliceAngle || 0, enemy.radius * 3.2);
         window.particles.emitDirectionalSparks(enemy.x, enemy.y, enemy.overdriveSliceAngle || 0, Math.PI * 1.2, 34, '#ff3d7f');
-        window.particles.addFloatingText(enemy.x, enemy.y, 'JUDGEMENT CUT!', '#ffd23e', 20, true);
+        window.particles.addFloatingText(enemy.x, enemy.y, 'FINISHER!', '#ffd23e', 20, true);
 
         if (isKill) {
           this.handleEnemyKill(enemy, enemy.overdriveSliceAngle);
@@ -1201,6 +1242,8 @@ class ChronoGame {
       }
 
       if (ranksOrder.indexOf(newRank) >= ranksOrder.indexOf('S') && this.player && this.player.augments?.overdriveSurge && !this.player.isOverdrive) {
+        this.player.overdriveCharge = 100;
+        this.flashAugment('overdrive_surge');
         this.triggerOverdrive();
       }
     }
@@ -1248,6 +1291,8 @@ class ChronoGame {
   }
 
   triggerWaveAugmentScreen(isReroll = false) {
+    this.cancelAim();
+    this.pickLockedUntil = performance.now() + 500; // keys still held from the fight must not choose a card
     this.state = 'UPGRADE_SELECT';
     if (!isReroll && window.chronoAudio && typeof window.chronoAudio.playLevelUp === 'function') {
       window.chronoAudio.playLevelUp();
@@ -1271,17 +1316,21 @@ class ChronoGame {
     }
     cards.forEach(card => {
       const cardEl = document.createElement('div');
-      cardEl.className = `upgrade-card rarity-${card.rarity}`;
+      cardEl.className = `upgrade-card rarity-${card.rarity}${card.active ? ' is-power' : ''}`;
+      if (card.active) cardEl.style.setProperty('--tone', card.color);
+      const slots = this.powerSlots(), owned = slots.findIndex(s => s.def === card), key = (owned < 0 ? slots.length : owned) + 1;
       cardEl.tabIndex = 0;
       const currentTier = window.augmentManager.activeAugments.get(card.id) || 0;
       cardEl.innerHTML = `
-        <div class="card-top"><span class="card-rarity-pill">${card.rarity}</span>${window.gauge(currentTier, card.maxTier, 56, currentTier + 1)}</div>
+        <div class="card-top"><span class="card-icon">${POWER_ICONS[card.id]}</span><span class="card-use">${card.active ? this.powerHint(key, 'kbd') : 'Always on'}</span></div>
         <div class="card-name">${card.name}</div>
         <div class="card-desc">${card.desc}</div>
         <div class="card-current">${currentTier > 0 ? `Upgrade to tier ${currentTier + 1} of ${card.maxTier}` : `New, ${card.maxTier} ${card.maxTier === 1 ? 'tier' : 'tiers'}`}</div>
       `;
       cardEl.onclick = () => {
         window.augmentManager.applyAugment(card.id, this.player);
+        const tier = Math.min(currentTier + 1, card.maxTier);
+        this.announce = { text: `${card.name}${tier > 1 ? ` ${tier}` : ''}`, sub: card.active ? this.powerHint(key) : 'Always on' };
         this.updateAugmentHUD();
         upgradeScreen.classList.remove('active');
         upgradeScreen.classList.add('hidden');
@@ -1291,7 +1340,7 @@ class ChronoGame {
       cardEl.onkeydown = (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          cardEl.click();
+          if (!e.repeat && performance.now() > this.pickLockedUntil) cardEl.click();
         }
       };
       cardsContainer.appendChild(cardEl);
@@ -1334,19 +1383,12 @@ class ChronoGame {
   }
 
   updateAugmentHUD() {
-    this.augmentsList.innerHTML = '';
-    window.augmentManager.activeAugments.forEach((tier, augId) => {
-      const def = AUGMENT_DEFINITIONS.find(a => a.id === augId);
-      if (!def) return;
-      const item = document.createElement('div');
-      item.className = 'hud-aug-item';
-      item.innerHTML = `<span>${def.name.toLowerCase()}</span>${window.gauge(Math.min(tier, def.maxTier), def.maxTier, 24)}`;
-      this.augmentsList.appendChild(item);
-    });
+    this.buildPowerDisplay();
     this.updateBuildPowerReadout();
   }
 
   async triggerGameOver() {
+    this.cancelAim();
     this.state = 'GAMEOVER';
     window.chronoAudio.stopMusic();
 
@@ -1496,6 +1538,10 @@ class ChronoGame {
       }
     }
 
+    this.recordHistory(rawDt);
+    if (this.player.parryState === 'ACTIVE') this.resolveParry();
+    this.updatePowers(dt);
+
     // 2. Update Quantum Echos
     for (let i = this.delayedEchos.length - 1; i >= 0; i--) {
       const echo = this.delayedEchos[i];
@@ -1505,9 +1551,8 @@ class ChronoGame {
           window.particles.addLaserCut(seg.x1, seg.y1, seg.x2, seg.y2, '#ffd23e', 4);
           for (const e of this.enemies) {
             if (!e.isDead && distToSegment(e.x, e.y, seg.x1, seg.y1, seg.x2, seg.y2) < e.radius + 20) {
-              if (e.takeDamage(echo.damage)) {
-                this.handleEnemyKill(e, 0);
-              }
+              this.hurtEnemy(e, echo.damage);
+              this.flashAugment('quantum_echo');
             }
           }
         });
@@ -1524,9 +1569,16 @@ class ChronoGame {
         if (dist(e.x, e.y, this.player.x, this.player.y) < e.radius + this.player.radius) {
           if (this.gameMode === 'tutorial') {
             this.player.shield = Math.max(10, this.player.shield - 10);
+          } else if (this.player.parryState === 'ACTIVE' && !e.isBoss) {
+            // Parrying a ram throws the enemy back
+            const a = Math.atan2(e.y - this.player.y, e.x - this.player.x);
+            e.stunTimer = 0.9; e.vx = Math.cos(a) * 800; e.vy = Math.sin(a) * 800; e.isCharging = false;
+            this.addStylePoints(60);
           } else {
+            // Contact only hurts the enemy when it hurts you too, so sitting on a boss is no free win
+            const wasSafe = this.player.invulnerableTimer > 0;
             const isDead = this.player.takeDamage(25);
-            e.takeDamage(30);
+            if (!wasSafe) this.hurtEnemy(e, 30);
             if (isDead) {
               this.triggerGameOver();
               return;
@@ -1547,7 +1599,7 @@ class ChronoGame {
     }
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
-      b.update(dt, this.width, this.height, this.enemies);
+      if (this.powerFx.stop <= 0 || b.isDeflected) b.update(dt, this.width, this.height, this.enemies);
 
       if (b.isDeflected) {
         for (const e of this.enemies) {
@@ -1560,29 +1612,7 @@ class ChronoGame {
           }
         }
       } else {
-        // Phase 3: Skill-Based Active Parry Detection
-        if (this.player.parryState === 'ACTIVE' && b.canBeReflected !== false && !b.isDeflected) {
-          const dToPlayer = dist(b.x, b.y, this.player.x, this.player.y);
-          if (dToPlayer <= this.player.parryRadius + b.radius) {
-            if (this.player.chronoEnergy >= this.player.parryCost) {
-              const reflectAngle = Math.atan2(b.y - this.player.y, b.x - this.player.x) + Math.PI;
-              if (b.deflect(reflectAngle)) {
-                // Phase 2 Accounting: 15 cost, 5 skill bonus (net 10)
-                this.player.consumeEnergy(this.player.parryCost - this.player.parrySkillBonus);
-                this.runDeflects++;
-                this.addStylePoints(75);
-                this.player.overdriveCharge = Math.min(100, this.player.overdriveCharge + 14 * (this.player.overdriveGainMult || 1));
-                window.particles?.triggerHitStop(0.04);
-                window.particles?.addFloatingText(b.x, b.y, 'PARRY! +5 BONUS', '#2ff3ff', 16, true);
-                continue;
-              }
-            } else {
-              window.particles?.addFloatingText(this.player.x, this.player.y, 'PARRY FAILED // LOW ENERGY', '#ff3d7f', 14, false);
-            }
-          }
-        }
-
-        if (!this.player.isDashing && dist(b.x, b.y, this.player.x, this.player.y) < b.radius + this.player.radius) {
+        if (b.life > 0 && !this.player.isDashing && dist(b.x, b.y, this.player.x, this.player.y) < b.radius + this.player.radius) {
           b.life = 0;
           if (this.gameMode === 'tutorial') {
             this.player.shield = Math.max(15, this.player.shield - 10);
@@ -1638,8 +1668,14 @@ class ChronoGame {
     }
 
     // 6. Arena hazards
-    this.updateHazards(dt);
-    this.updateArenaAttacks(dt);
+    if (this.powerFx.stop <= 0) {
+      this.updateHazards(dt);
+      this.updateArenaAttacks(dt);
+    }
+    if (this.player.hp <= 0 && this.gameMode !== 'tutorial') { // boss rings and lasers can land the last hit too
+      this.triggerGameOver();
+      return;
+    }
 
     // 7. Progressive wave spawning & progression
     this.updateEnemySpawning(dt);
@@ -1665,12 +1701,8 @@ class ChronoGame {
         h.life -= dt;
         for (const e of this.enemies) {
           if (!e.isDead && distToSegment(e.x, e.y, h.x1, h.y1, h.x2, h.y2) < e.radius + h.radius) {
-            const killed = e.takeDamage(h.damage * dt);
-            if (killed) {
-              this.enemiesKilled++;
-              this.score += e.scoreVal;
-              this.addXp(2);
-            }
+            this.hurtEnemy(e, h.damage * dt);
+            this.flashAugment('afterimage_trail');
           }
         }
         continue;
@@ -1814,6 +1846,7 @@ class ChronoGame {
     this.touchEmp.style.setProperty('--fill', `${empPct}%`);
     this.parryChip.classList.toggle('ready', this.player.parryState === 'IDLE');
 
+    this.updatePowerBar();
     const od = this.player.isOverdrive;
     const odPct = od
       ? Math.max(0, (this.player.overdriveTimer / this.player.overdriveDuration) * 100)
@@ -1856,8 +1889,9 @@ class ChronoGame {
     for (const e of this.enemies) e.render(ctx, this.player && this.player.isSlowMo, this.performanceMode);
     for (const b of this.bullets) b.render(ctx);
 
+    this.renderPowers(ctx);
     if (this.player) {
-      this.player.render(ctx, this.player.isSlowMo, this.mouse.x, this.mouse.y, this.width, this.height);
+      this.player.render(ctx, this.player.isSlowMo || this.player.isAiming, this.mouse.x, this.mouse.y, this.width, this.height);
     }
 
     window.particles.render(ctx, this.width, this.height, this.player ? this.player.x : 0, this.player ? this.player.y : 0);

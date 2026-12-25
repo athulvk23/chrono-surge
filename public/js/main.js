@@ -238,6 +238,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (btnHudPause) {
     btnHudPause.addEventListener('click', () => {
       if (game.state === 'PLAYING') {
+        game.cancelAim();
         game.state = 'PAUSED';
         pauseScreen.classList.remove('hidden');
         pauseScreen.classList.add('active');
@@ -387,11 +388,7 @@ window.addEventListener('DOMContentLoaded', () => {
       game.mouse.y = touch.clientY;
       game.mouse.isDown = true;
 
-      if (game.player && game.player.chronoEnergy > 5) {
-        game.player.isSlowMo = true;
-        window.particles.setChronoActive(true, game.player.x, game.player.y);
-        window.chronoAudio.setTimeDilation(true);
-      }
+      game.beginAim();
     }, { passive: false });
 
     window.addEventListener('touchmove', (e) => {
@@ -408,12 +405,7 @@ window.addEventListener('DOMContentLoaded', () => {
     function releaseAimTouch(touch) {
       aimTouchId = null;
       game.mouse.isDown = false;
-      if (game.player && game.player.isSlowMo) {
-        game.player.isSlowMo = false;
-        window.particles.setChronoActive(false);
-        window.chronoAudio.setTimeDilation(false);
-        game.executeHyperSlash(touch ? touch.clientX : game.mouse.x, touch ? touch.clientY : game.mouse.y);
-      }
+      game.releaseAim(touch ? touch.clientX : game.mouse.x, touch ? touch.clientY : game.mouse.y);
     }
 
     window.addEventListener('touchend', (e) => {
@@ -523,11 +515,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (e.button === 0) {
       // Left Click: Enter Chrono Stasis (Time Dilation Slow-Mo)
       game.mouse.isDown = true;
-      if (game.player && game.player.chronoEnergy > 5) {
-        game.player.isSlowMo = true;
-        window.particles.setChronoActive(true, game.player.x, game.player.y);
-        window.chronoAudio.setTimeDilation(true);
-      }
+      game.beginAim();
     } else if (e.button === 2) {
       // Right Click: Instant EMP Shockwave
       game.triggerEmp();
@@ -535,18 +523,22 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   window.addEventListener('mouseup', (e) => {
-    if (game.state !== 'PLAYING') return;
+    if (game.state !== 'PLAYING') { game.mouse.isDown = false; game.cancelAim(); return; }
 
     if (e.button === 0) {
       game.mouse.isDown = false;
-      if (game.player && game.player.isSlowMo) {
-        game.player.isSlowMo = false;
-        window.particles.setChronoActive(false);
-        window.chronoAudio.setTimeDilation(false);
-        game.executeHyperSlash(e.clientX, e.clientY);
-      }
+      game.releaseAim(e.clientX, e.clientY);
     }
   });
+
+  // Switching windows mid-fight must not leave keys or slow time stuck on
+  window.addEventListener('blur', () => { game.keys = {}; game.mouse.isDown = false; game.cancelAim(); });
+
+  // The ability tiles are buttons too
+  document.querySelectorAll('[data-use]').forEach(el => el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (game.state === 'PLAYING') game[el.dataset.use]();
+  }));
 
   // =========================================================================
   // KEYBOARD CONTROLS & REBINDABLE ACTIONS
@@ -554,6 +546,16 @@ window.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('keydown', (e) => {
     window.chronoAudio.resumeContext();
     game.keys[e.code] = true;
+    // Space must not press whichever button was clicked last
+    if (e.code === 'Space' && game.state === 'PLAYING') e.preventDefault();
+
+    // 1, 2 and 3 fire wave powers, or choose a card between waves
+    const digit = /^(?:Digit|Numpad)([123])$/.exec(e.code);
+    if (digit && !e.repeat) {
+      const i = digit[1] - 1;
+      if (game.state === 'PLAYING') game.firePower(i);
+      else if (game.state === 'UPGRADE_SELECT' && performance.now() > game.pickLockedUntil) document.querySelectorAll('#cards-container .upgrade-card')[i]?.click();
+    }
 
     const binds = prog()?.profile?.settings?.keyBindings || {
       up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
@@ -561,7 +563,7 @@ window.addEventListener('DOMContentLoaded', () => {
     };
 
     // Enter to confirm / start / advance
-    if (e.code === 'Enter') {
+    if (e.code === 'Enter' && !e.repeat) {
       const activeEl = document.activeElement;
       const isInput = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'BUTTON');
       if (!isInput) {
@@ -592,14 +594,14 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     // Skill-based Chrono Parry
-    if ((e.code === binds.parry || e.code === 'KeyQ') && game.state === 'PLAYING') {
+    if ((e.code === binds.parry || e.code === 'KeyQ') && !e.repeat && game.state === 'PLAYING') {
       game.triggerParry();
     }
 
     // EMP repulse action
     if ((e.code === binds.emp || e.code === 'Space') && game.state === 'PLAYING') {
-      game.triggerEmp();
-    } else if (e.code === 'Space' && game.state === 'GAMEOVER') {
+      if (!e.repeat) game.triggerEmp();
+    } else if (e.code === 'Space' && !e.repeat && game.state === 'GAMEOVER') {
       btnRestart?.click();
     }
 
@@ -638,6 +640,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
       // 4. During active combat, pause gameplay
       if (game.state === 'PLAYING') {
+        game.cancelAim();
         game.state = 'PAUSED';
         pauseScreen.classList.remove('hidden');
         pauseScreen.classList.add('active');

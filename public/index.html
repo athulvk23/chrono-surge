@@ -43,7 +43,7 @@
       <div class="hud-right">
         <button id="btn-hud-pause" class="hud-pause-btn">Pause</button>
         <div class="augments-tray" id="hud-right-tray">
-          <span class="hud-label">Build power</span> <span id="build-power-value" class="build-power-value">0</span>
+          <span class="hud-label">Always on</span><span id="build-power-value" class="hidden"></span>
           <div id="augments-list" class="augments-list"></div>
         </div>
       </div>
@@ -63,12 +63,13 @@
           </div>
         </div>
         <div class="energy">
+          <div id="power-home"><div id="power-bar" class="power-bar" aria-label="Wave powers"></div></div>
           <div class="abilities">
-            <div class="ability ready"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h7M13 6l8 6-8 6z"/></svg><b>Pulse</b><span data-key="fire">E</span></div>
+            <button data-use="firePrimaryWeapon" class="ability ready"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h7M13 6l8 6-8 6z"/></svg><b>Pulse</b><span data-key="fire">E</span></button>
             <div class="ability" id="slash-chip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M14 4h6v6M4 14v6h6"/></svg><b>Slash</b><span>Hold click</span></div>
-            <div class="ability" id="emp-meter-group"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><b>EMP</b><span id="emp-value">Space</span><div class="ability-track"><div id="emp-fill"></div></div></div>
-            <div class="ability ready" id="parry-chip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><b>Parry</b><span data-key="parry">Q</span></div>
-            <div class="ability" id="overdrive-meter-group"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 5 14h6l-1 8 8-12h-6z"/></svg><b>Overdrive</b><span id="overdrive-value">0%</span><div class="ability-track"><div id="overdrive-fill"></div></div></div>
+            <button data-use="triggerEmp" class="ability" id="emp-meter-group"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><b>EMP</b><span id="emp-value">Space</span><i class="ability-track"><i id="emp-fill"></i></i></button>
+            <button data-use="triggerParry" class="ability ready" id="parry-chip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><b>Parry</b><span data-key="parry">Q</span></button>
+            <button data-use="triggerOverdrive" class="ability" id="overdrive-meter-group"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 5 14h6l-1 8 8-12h-6z"/></svg><b>Overdrive</b><span id="overdrive-value">0%</span><i class="ability-track"><i id="overdrive-fill"></i></i></button>
           </div>
           <div id="chrono-meter-group">
             <div class="meter-track chrono-track"><div id="chrono-fill" class="meter-fill chrono-fill"></div><i id="mark-slash" class="cost-mark"></i><i id="mark-emp" class="cost-mark"></i></div>
@@ -224,7 +225,7 @@
     <div id="screen-upgrade" class="ui-screen hidden">
       <div class="cyber-card upgrade-card-modal">
         <div class="upgrade-header">
-          <div><h2 class="upgrade-title">Wave cleared. Pick an augment.</h2><p class="upgrade-sub">The fight waits while you choose.</p></div>
+          <div><h2 class="upgrade-title">Wave cleared. Choose a power.</h2><p class="upgrade-sub"><span class="for-keys">Click a card, or press 1, 2 or 3.</span><span class="for-touch">Tap a card.</span></p></div>
           <div class="augment-build-readout"><span id="upgrade-build-power" class="readout-value"></span><span id="upgrade-active-count"></span></div>
         </div>
         <div id="cards-container" class="cards-container"></div>
@@ -269,6 +270,7 @@
           <button id="btn-pause-menu" class="cyber-btn secondary-btn">Quit to menu</button>
         </div>
         <p class="panel-sub small">Quitting ends the run without rewards.</p>
+        <div id="pause-powers" class="pause-powers"></div>
       </div>
     </div>
 
@@ -470,6 +472,7 @@
   <script src="js/entities.js"></script>
   <script src="js/game.js"></script>
   <script src="js/render.js"></script>
+  <script src="js/powers.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>
 </body>
