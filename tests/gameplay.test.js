@@ -508,3 +508,21 @@ test('Early-Game Pacing & Wave 5 Difficulty Calibration', () => {
   assert.ok(dist.hunter >= 0.70, 'Hunters remain primary archetype (>= 70%) on Wave 5');
   assert.ok(dist.orbiter <= 0.30, 'Orbiters capped at <= 30% on Wave 5 to prevent bullet wall');
 });
+
+test('A new run or training never inherits enemies queued by the last run', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../public/js/game.js'), 'utf8');
+  const start = src.slice(src.indexOf('  startNewGame('), src.indexOf('  startTutorialSequence() {'));
+  assert.match(start, /this\.pendingSpawns = 0;/);
+});
+
+test('Enemies are not damage sponges: slashes needed when each type first appears', () => {
+  const { Enemy, PlayerVessel } = require('../public/js/entities.js');
+  const DifficultyDirector = require('../public/js/difficulty.js');
+  const slash = new PlayerVessel(0, 0).sliceDamage;
+  const needed = (type, wave) => Math.ceil(new Enemy(0, 0, type, wave).hp * (type === 'boss' ? 1 : DifficultyDirector.getWaveConfig(wave).hpMult) / slash);
+  assert.strictEqual(needed('hunter', 1), 1);
+  assert.strictEqual(needed('orbiter', 4), 1);
+  assert.ok(needed('dasher', 6) <= 3, `Dasher takes ${needed('dasher', 6)}`);
+  assert.ok(needed('phantom', 9) <= 2, `Phantom takes ${needed('phantom', 9)}`);
+  assert.ok(needed('boss', 10) <= 25, `Boss takes ${needed('boss', 10)}`);
+});

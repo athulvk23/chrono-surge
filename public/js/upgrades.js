@@ -2,13 +2,19 @@
    CHRONO SURGE // OVERDRIVE - ROGUELITE AUGMENT DECK
    ========================================================= */
 
+// Powers with `active: true` are fired by the player (see powers.js); the rest are always on.
+const MAX_ACTIVE_POWERS = 3;
 const AUGMENT_DEFINITIONS = [
+  { id: 'missile_swarm', name: 'Missile Swarm', rarity: 'rare', active: true, color: '#ff9a3d', cooldown: 12, maxTier: 3, desc: 'Fires 8 missiles that hunt enemies. Each tier adds 3 more.', apply() {} },
+  { id: 'black_hole', name: 'Black Hole', rarity: 'epic', active: true, color: '#d79bff', cooldown: 18, maxTier: 3, desc: 'Sucks in enemies and shots where you aim, then explodes. Each tier is bigger.', apply() {} },
+  { id: 'time_stop', name: 'Time Stop', rarity: 'epic', active: true, color: '#9fd8ff', cooldown: 24, maxTier: 3, desc: 'Freezes every enemy and shot for 3 seconds. Each tier lasts longer.', apply() {} },
+  { id: 'mega_laser', name: 'Mega Laser', rarity: 'rare', active: true, color: '#ff3d7f', cooldown: 16, maxTier: 3, desc: 'A huge beam that follows your aim and melts everything in it. Each tier burns hotter.', apply() {} },
+  { id: 'barrier', name: 'Barrier', rarity: 'rare', active: true, color: '#3dffa2', cooldown: 22, maxTier: 3, desc: 'For 3 seconds nothing hurts you and shots bounce back. Each tier lasts longer.', apply() {} },
   {
     id: 'quantum_echo',
-    name: 'QUANTUM ECHO',
+    name: 'Echo Slash',
     rarity: 'epic',
-    icon: '⚡',
-    desc: 'Hyper-dashes leave a chronal phantom trail that re-slices enemies for 70% damage after 0.5s.',
+    desc: 'Every slash repeats itself half a second later. Higher tiers hit harder.',
     maxTier: 3,
     apply: (player) => {
       player.augments.quantumEcho = (player.augments.quantumEcho || 0) + 1;
@@ -16,10 +22,9 @@ const AUGMENT_DEFINITIONS = [
   },
   {
     id: 'tesla_arc',
-    name: 'TESLA ARC',
+    name: 'Chain Lightning',
     rarity: 'rare',
-    icon: '⚡',
-    desc: 'Each sliced enemy discharges a chain lightning bolt into up to 3 nearby anomalies.',
+    desc: 'Every enemy you slash zaps up to 3 others nearby.',
     maxTier: 3,
     apply: (player) => {
       player.augments.teslaArc = (player.augments.teslaArc || 0) + 1;
@@ -27,10 +32,9 @@ const AUGMENT_DEFINITIONS = [
   },
   {
     id: 'singularity_pulse',
-    name: 'SINGULARITY CORE',
+    name: 'Magnet Blade',
     rarity: 'epic',
-    icon: '🌀',
-    desc: 'Dashing spawns a gravitational micro-singularity along your path, pulling anomalies into the blade.',
+    desc: 'Your slash pulls nearby enemies onto the blade first.',
     maxTier: 2,
     apply: (player) => {
       player.augments.singularity = (player.augments.singularity || 0) + 1;
@@ -38,10 +42,9 @@ const AUGMENT_DEFINITIONS = [
   },
   {
     id: 'photon_ricochet',
-    name: 'PHOTON RICOCHET',
+    name: 'Bounce Slash',
     rarity: 'rare',
-    icon: '💠',
-    desc: 'Dashing bounces off arena perimeter walls up to 2 times, extending kinetic slice trajectory!',
+    desc: 'Slashes bounce off the walls and keep going.',
     maxTier: 2,
     apply: (player) => {
       player.augments.ricochet = (player.augments.ricochet || 0) + 1;
@@ -49,10 +52,9 @@ const AUGMENT_DEFINITIONS = [
   },
   {
     id: 'chrono_matrix',
-    name: 'CHRONO MATRIX',
+    name: 'Deep Battery',
     rarity: 'common',
-    icon: '⏳',
-    desc: 'Time-dilation meter drains 25% slower and passive energy regeneration speed +30%.',
+    desc: 'Slow time costs 25% less energy, and energy refills 30% faster.',
     maxTier: 3,
     apply: (player) => {
       player.chronoDrainRate = Math.max(14, player.chronoDrainRate * 0.75);
@@ -61,10 +63,9 @@ const AUGMENT_DEFINITIONS = [
   },
   {
     id: 'temporal_efficiency',
-    name: 'TEMPORAL EFFICIENCY',
+    name: 'Time Saver',
     rarity: 'common',
-    icon: '⏱️',
-    desc: 'Reduces Chrono-Stasis energy consumption by 15% per tier (bounded to prevent infinite stasis).',
+    desc: 'Slow time costs 15% less energy.',
     maxTier: 3,
     apply: (player) => {
       player.chronoDrainRate = Math.max(14, player.chronoDrainRate * 0.85);
@@ -73,10 +74,9 @@ const AUGMENT_DEFINITIONS = [
   },
   {
     id: 'feedback_loop',
-    name: 'FEEDBACK LOOP',
+    name: 'Power Parry',
     rarity: 'rare',
-    icon: '🔋',
-    desc: 'Successful projectile parries return +4 additional Chrono Energy (max bonus: 13 units).',
+    desc: 'Every shot you parry gives 4 more energy.',
     maxTier: 2,
     apply: (player) => {
       player.parrySkillBonus = Math.min(13, (player.parrySkillBonus || 5) + 4);
@@ -85,10 +85,9 @@ const AUGMENT_DEFINITIONS = [
   },
   {
     id: 'glass_cannon',
-    name: 'GLASS CANNON',
+    name: 'Glass Cannon',
     rarity: 'rare',
-    icon: '💎',
-    desc: 'Outgoing kinetic and pulse damage increased by +45%, but core shield capacity is reduced by 25%.',
+    desc: '45% more damage, but 25% less shield.',
     maxTier: 1,
     apply: (player) => {
       player.sliceDamage *= 1.45;
@@ -100,10 +99,9 @@ const AUGMENT_DEFINITIONS = [
   },
   {
     id: 'afterimage_trail',
-    name: 'AFTERIMAGE',
+    name: 'Burning Trail',
     rarity: 'epic',
-    icon: '👤',
-    desc: 'Hyper-Slash leaves a chronal afterimage trail that scorches anomalies for 40 kinetic damage.',
+    desc: 'Slashes leave a trail that burns enemies for 2 seconds.',
     maxTier: 2,
     apply: (player) => {
       player.augments.afterimage = (player.augments.afterimage || 0) + 1;
@@ -111,10 +109,9 @@ const AUGMENT_DEFINITIONS = [
   },
   {
     id: 'shatter_nova',
-    name: 'SHATTER NOVA',
+    name: 'Shatter Nova',
     rarity: 'rare',
-    icon: '💥',
-    desc: 'Deflecting enemy projectiles unleashes an explosive shockwave that clears nearby bullets.',
+    desc: 'Every reflected shot explodes: it wipes nearby shots and hurts enemies.',
     maxTier: 3,
     apply: (player) => {
       player.augments.shatterNova = (player.augments.shatterNova || 0) + 1;
@@ -122,10 +119,9 @@ const AUGMENT_DEFINITIONS = [
   },
   {
     id: 'blade_overclock',
-    name: 'BLADE OVERCLOCK',
+    name: 'Bigger Blade',
     rarity: 'common',
-    icon: '🗡️',
-    desc: '+40% Hyper-slash cutting width and +25% slice damage.',
+    desc: 'Slashes are 35% wider and hit 25% harder.',
     maxTier: 3,
     apply: (player) => {
       player.sliceWidth *= 1.35;
@@ -134,10 +130,9 @@ const AUGMENT_DEFINITIONS = [
   },
   {
     id: 'nanite_aegis',
-    name: 'NANITE AEGIS',
+    name: 'Extra Shield',
     rarity: 'common',
-    icon: '🛡️',
-    desc: 'Instantly repairs 40% shield and permanently increases maximum shield capacity by 25%.',
+    desc: '25% more shield, and 40% of it back right now.',
     maxTier: 4,
     apply: (player) => {
       player.maxShield = Math.round(player.maxShield * 1.25);
@@ -147,10 +142,9 @@ const AUGMENT_DEFINITIONS = [
   },
   {
     id: 'overdrive_surge',
-    name: 'OVERDRIVE SURGE',
+    name: 'Auto Overdrive',
     rarity: 'legendary',
-    icon: '👑',
-    desc: 'Reaching Style Rank S triggers Overdrive Mode: +100% score gains and invincible dash frames.',
+    desc: 'Overdrive starts by itself at style rank S and scores double.',
     maxTier: 1,
     apply: (player) => {
       player.augments.overdriveSurge = true;
@@ -158,22 +152,20 @@ const AUGMENT_DEFINITIONS = [
   },
   {
     id: 'emp_supercharge',
-    name: 'REPULSE OVERLOAD',
+    name: 'EMP Overload',
     rarity: 'rare',
-    icon: '🔮',
-    desc: 'EMP Repulse recharge speed +50%, and radius is expanded by 40%.',
+    desc: 'EMP reaches 40% further and costs 25% less energy.',
     maxTier: 2,
     apply: (player) => {
-      player.empRechargeRate *= 1.5;
+      player.empCost *= 0.75;
       player.empRadius *= 1.4;
     }
   },
   {
     id: 'chrono_rewind',
-    name: 'TEMPORAL REWIND',
+    name: 'Second Life',
     rarity: 'legendary',
-    icon: '🔄',
-    desc: 'Fatal damage rewinds the core 2 seconds into the past, granting 3s invulnerability. (Once per run)',
+    desc: 'Once per run, dying throws you back 2 seconds with half your hull.',
     maxTier: 1,
     apply: (player) => {
       player.augments.hasRewind = true;
@@ -197,13 +189,14 @@ class AugmentManager {
     // Endless runs must never run out of choices. Once every anomaly reaches
     // its designed cap, mastered anomalies become repeatable "mastery" picks
     // instead of leaving the player stuck on an empty augment screen.
-    let available = AUGMENT_DEFINITIONS.filter(aug => {
-      const currentTier = this.activeAugments.get(aug.id) || 0;
-      return currentTier < aug.maxTier;
-    });
+    const owned = AUGMENT_DEFINITIONS.filter(a => a.active && this.activeAugments.has(a.id)).length;
+    const allowed = AUGMENT_DEFINITIONS.filter(a => !a.active || owned < MAX_ACTIVE_POWERS || this.activeAugments.has(a.id));
+    let available = allowed.filter(aug => (this.activeAugments.get(aug.id) || 0) < aug.maxTier);
+    // The first reward is always a power you can fire
+    if (owned === 0) available = available.filter(a => a.active);
 
     if (available.length < count) {
-      const mastered = AUGMENT_DEFINITIONS.filter(aug => {
+      const mastered = allowed.filter(aug => {
         const currentTier = this.activeAugments.get(aug.id) || 0;
         return currentTier >= aug.maxTier;
       });
@@ -211,7 +204,7 @@ class AugmentManager {
     }
 
     if (available.length === 0) {
-      available = [...AUGMENT_DEFINITIONS];
+      available = [...allowed];
     }
 
     if (available.length <= count) {
@@ -240,6 +233,12 @@ class AugmentManager {
       pool.splice(chosenIdx, 1);
     }
 
+    // Until all slots are full, at least one card is a new power to fire
+    const fresh = a => a.active && !this.activeAugments.has(a.id);
+    if (owned < MAX_ACTIVE_POWERS && !selected.some(fresh)) {
+      const news = pool.filter(fresh);
+      if (news.length) selected[count - 1] = news[Math.floor(Math.random() * news.length)];
+    }
     return selected;
   }
 

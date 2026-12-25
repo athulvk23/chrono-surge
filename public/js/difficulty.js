@@ -304,19 +304,19 @@
       let spawnInterval = 1.6;
       if (wave === 1) {
         initialSpawnCount = 2;
-        spawnInterval = 2.4;
+        spawnInterval = 1.6;
       } else if (wave === 2) {
         initialSpawnCount = 3;
-        spawnInterval = 2.0;
+        spawnInterval = 1.4;
       } else if (wave <= 5) {
         initialSpawnCount = Math.min(concurrentCap, 3);
-        spawnInterval = 1.8;
+        spawnInterval = 1.3;
       } else if (wave <= 10) {
         initialSpawnCount = Math.min(concurrentCap, 5);
-        spawnInterval = 1.4;
+        spawnInterval = 1.0;
       } else {
         initialSpawnCount = Math.min(concurrentCap, 8);
-        spawnInterval = Math.max(0.85, 1.35 - Math.min(0.55, (wave - 10) * 0.02));
+        spawnInterval = Math.max(0.6, 0.95 - Math.min(0.35, (wave - 10) * 0.02));
       }
 
       // Experience & Reward pacing:

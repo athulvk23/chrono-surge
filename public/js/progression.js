@@ -163,7 +163,7 @@ const ACHIEVEMENTS_CATALOG = [
   { id: 'tutorial_grad', name: 'CERTIFIED OPERATIVE', icon: '🎓', desc: 'Complete the interactive Chrono Combat Training.', rewardShards: 60, check: (p) => p.tutorialCompleted },
   { id: 'deflect_master', name: 'MIRROR PROTOCOL', icon: '💠', desc: 'Deflect 15 enemy projectiles with Hyper-Slash.', rewardShards: 50, check: (p) => p.totalDeflects >= 15 },
   { id: 'wave_5', name: 'SECTOR 05 SURVIVOR', icon: '🔥', desc: 'Reach Wave 5 in Endless or Daily Challenge.', rewardShards: 75, check: (p) => p.highestWave >= 5 },
-  { id: 'boss_slayer', name: 'APEX ANNIHILATOR', icon: '💀', desc: 'Defeat the Wave 10 Apex Overlord Boss.', rewardShards: 150, check: (p) => p.highestWave >= 10 },
+  { id: 'boss_slayer', name: 'APEX ANNIHILATOR', icon: '💀', desc: 'Defeat the Iron Tyrant, the wave 10 boss.', rewardShards: 150, check: (p) => p.highestWave >= 10 },
   { id: 'style_s', name: 'SAVAGE VELOCITY', icon: '⚡', desc: 'Achieve Style Rank S or higher.', rewardShards: 90, check: (p) => ['S', 'SS', 'SSS'].includes(p.maxStyleRank) },
   { id: 'style_sss', name: 'SUPERNOVA ASCENDANT', icon: '👑', desc: 'Reach the maximum SSS Style Rank.', rewardShards: 200, check: (p) => p.maxStyleRank === 'SSS' },
   { id: 'centurion', name: 'CENTURION REAPER', icon: '💥', desc: 'Eliminate 100 total hostile anomalies across runs.', rewardShards: 100, check: (p) => p.totalKills >= 100 },
