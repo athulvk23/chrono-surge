@@ -113,7 +113,7 @@ Object.assign(ChronoGame.prototype, {
     POWER_ACTIONS[def.id](this, tier);
     this.powerCooldowns[def.id] = def.cooldown;
     this.addStylePoints(80);
-    window.particles.addFloatingText(this.player.x, this.player.y - 40, def.name.toUpperCase(), def.color, 20, true);
+    window.particles.addFloatingText(this.player.x, this.player.y - 40, def.name.toUpperCase(), def.color, 14, true);
     return true;
   },
 
@@ -141,7 +141,7 @@ Object.assign(ChronoGame.prototype, {
         const want = Math.atan2(target.y - m.y, target.x - m.x), turn = Math.atan2(Math.sin(want - m.angle), Math.cos(want - m.angle));
         m.angle += Math.max(-9 * dt, Math.min(9 * dt, turn));
       }
-      m.trail.unshift({ x: m.x, y: m.y }); if (m.trail.length > 8) m.trail.pop();
+      m.trail.unshift({ x: m.x, y: m.y }); if (m.trail.length > 14) m.trail.pop();
       m.x += Math.cos(m.angle) * 640 * dt; m.y += Math.sin(m.angle) * 640 * dt;
       if (target && dist(m.x, m.y, target.x, target.y) < target.radius + 12) {
         m.life = 0;
@@ -241,32 +241,26 @@ Object.assign(ChronoGame.prototype, {
     const fx = this.powerFx, p = this.player, now = performance.now(); if (!p || !fx) return;
     if (fx.stop > 0) {
       ctx.fillStyle = 'rgba(120,200,255,.13)'; ctx.fillRect(-18, -18, this.width + 36, this.height + 36);
-      for (const e of this.enemies) { ctx.setLineDash([5, 6]); ring(ctx, e.x, e.y, e.radius * 1.5, '#9fd8ff', 2); ctx.setLineDash([]); }
+      for (const e of this.enemies) for (let i = 0; i < 3; i++) ring(ctx, e.x, e.y, e.radius * 1.55, fade('#9fd8ff', 0.8), 1.5, i * TAU / 3, i * TAU / 3 + 1.2);
       ring(ctx, p.x, p.y, 58, '#9fd8ff', 4, -Math.PI / 2, -Math.PI / 2 + TAU * fx.stop / fx.stopTotal);
     }
     if (fx.hole) {
-      const h = fx.hole, grow = Math.min(1, (h.total - h.time) * 5), r = 30 * grow + Math.sin(now * 0.02) * 2;
-      glow(ctx, h.x, h.y, h.reach * 0.75 * grow, INK.violet, 0.55);
-      ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(-spinAt(0.006)); ctx.lineCap = 'round';
-      for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) { const q = (r + 18 + i * h.reach * 0.22) * grow, a = k * TAU / 4 + i * 0.5; ring(ctx, 0, 0, q, fade('#d79bff', 0.8 - i * 0.25), 5 - i, a, a + 0.95); }
-      ctx.restore();
-      disc(ctx, h.x, h.y, r, '#020106'); ring(ctx, h.x, h.y, r, INK.bone, 3);
+      const h = fx.hole, grow = Math.min(1, (h.total - h.time) * 5);
+      singularity(ctx, h.x, h.y, 40 * grow, INK.violet);
       ring(ctx, h.x, h.y, 170, fade('#d79bff', 0.3), 1.5); // how far the final blast reaches
     }
     if (fx.laser) {
       const l = fx.laser, w = l.width * Math.min(1, l.time * 5) * (0.92 + Math.sin(now * 0.05) * 0.08), x2 = p.x + Math.cos(l.angle) * 1800, y2 = p.y + Math.sin(l.angle) * 1800;
-      ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
-      line(ctx, p.x, p.y, x2, y2, fade(INK.hot, 0.45), w * 2); line(ctx, p.x, p.y, x2, y2, INK.hot, w * 1.2); ctx.restore();
-      line(ctx, p.x, p.y, x2, y2, INK.bone, w * 0.6); glow(ctx, p.x, p.y, 70, INK.hot, 0.9);
+      beam(ctx, p.x, p.y, x2, y2, w * 1.15, INK.hot); glow(ctx, p.x, p.y, 70, INK.hot, 0.9);
     }
     for (const m of fx.missiles) {
-      const tail = m.trail[m.trail.length - 1] || m;
-      ctx.lineCap = 'round'; line(ctx, tail.x, tail.y, m.x, m.y, fade('#ff9a3d', 0.7), 5);
-      ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.angle); glow(ctx, 0, 0, 22, '#ff9a3d', 0.8); hull(ctx, [[1.6, 0], [-0.8, 0.7], [-0.4, 0]], 7, '#ff9a3d', 0.1, 0); ctx.restore();
+      streak(ctx, [m, ...m.trail], 9, '#8a8fa8', 0.35); streak(ctx, [m, ...m.trail.slice(0, 6)], 4, '#ff9a3d', 0.9);
+      ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.angle); glow(ctx, -8, 0, 18, '#ff9a3d', 0.7); missile(ctx, 5, '#ff9a3d'); ctx.restore();
     }
     if (fx.barrier > 0) {
       const fading = fx.barrier < 0.8 && Math.floor(now / 90) % 2;
-      disc(ctx, p.x, p.y, 70, fade(INK.green, fading ? 0.06 : 0.16)); ring(ctx, p.x, p.y, 70, fade(INK.green, fading ? 0.4 : 1), 3);
+      const on = fading ? 0.35 : 1, a0 = spinAt(0.0006); // facets of a hard shell, not a bubble
+      for (let i = 0; i < 6; i++) { const a = a0 + i * TAU / 6, b = a + TAU / 6 - 0.08; ctx.beginPath(); for (const [q, t] of [[70, a], [70, b], [56, b - 0.05], [56, a + 0.05]]) ctx.lineTo(p.x + Math.cos(t) * q, p.y + Math.sin(t) * q); ctx.closePath(); ctx.fillStyle = fade(INK.green, 0.14 * on); ctx.fill(); ctx.strokeStyle = fade(INK.green, on); ctx.lineWidth = 1.6; ctx.stroke(); }
       ring(ctx, p.x, p.y, 77, INK.bone, 2, -Math.PI / 2, -Math.PI / 2 + TAU * fx.barrier / fx.barrierTotal);
     }
   }

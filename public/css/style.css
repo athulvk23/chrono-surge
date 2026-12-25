@@ -343,3 +343,5 @@ body.touch-ui .power-bar { position: absolute; pointer-events: auto; } body.touc
 @media (max-width: 600px) {
   .upgrade-card { display: grid; grid-template-columns: 52px 1fr auto; column-gap: 12px; row-gap: 3px; padding: 14px; } .card-top { display: contents; } .card-icon { grid-row: 1 / 4; width: 52px; height: 52px; } .card-use { grid-column: 3; font-size: .85rem; } .card-name { grid-column: 2; grid-row: 1; font-size: 1.1rem; } .card-desc, .card-current { grid-column: 2 / 4; font-size: .88rem; }
 }
+
+@media (max-width: 640px) { body:not(.touch-ui) .power-slot { padding: 6px; gap: 6px; } body:not(.touch-ui) .power-slot .ico { display: none; } body:not(.touch-ui) .power-slot b { font-size: .8rem; } body:not(.touch-ui) .ability { font-size: .68rem; text-align: center; } body:not(.touch-ui) .ability :is(b, strong, span) { font-size: .68rem; letter-spacing: -.02em; } }

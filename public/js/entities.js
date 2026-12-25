@@ -417,6 +417,13 @@ class PlayerProjectile {
 }
 
 // --- HOSTILE ANOMALIES (ENEMIES) ---
+// One boss every ten waves, each with its own look (drawn in foes.js); after the fifth they return, stronger
+const BOSSES = [
+  { name: 'Iron Tyrant', color: '#ff3b4e' }, { name: 'Leviathan', color: '#8be36b' }, { name: 'Black Seraph', color: '#ffdca0' },
+  { name: 'The Citadel', color: '#ff6a2b' }, { name: 'Event Horizon', color: '#b9a4ff' }
+];
+function bossDesign(wave) { return Math.max(0, Math.floor(wave / 10) - 1) % BOSSES.length; }
+
 class Enemy {
   constructor(x, y, type = 'hunter', wave = 1) {
     this.x = x;
@@ -458,7 +465,7 @@ class Enemy {
         this.hp = 70 + wave * 7;
         this.maxHp = this.hp;
         this.speed = 90;
-        this.color = '#ffd23e';
+        this.color = '#ffb454';
         this.scoreVal = 200;
         this.chargeTimer = 0;
         this.chargeDuration = Math.max(2.2, 3.0 - wave * 0.08);
@@ -472,7 +479,7 @@ class Enemy {
         this.hp = 150 + wave * 14;
         this.maxHp = this.hp;
         this.speed = 70;
-        this.color = '#ff6a1f';
+        this.color = '#ff5a2a';
         this.scoreVal = 350;
         this.shootTimer = 0;
         break;
@@ -482,7 +489,7 @@ class Enemy {
         this.hp = 80 + wave * 8;
         this.maxHp = this.hp;
         this.speed = 130 + Math.min(100, wave * 4);
-        this.color = '#a55cff';
+        this.color = '#9a86ff';
         this.scoreVal = 300;
         this.teleportTimer = 1.8 + Math.random() * 1.2;
         this.burstTimer = 0.8;
@@ -494,7 +501,8 @@ class Enemy {
         this.hp = 1400 + wave * 160;
         this.maxHp = this.hp;
         this.speed = 85;
-        this.color = '#ff3d7f';
+        this.design = bossDesign(wave);
+        this.color = BOSSES[this.design].color;
         this.scoreVal = 5000;
         this.attackPhase = 0;
         this.phaseTimer = 0;
@@ -573,7 +581,7 @@ class Enemy {
           wave.wavePhase = 0;
           wave.life = 4.5;
           bullets.push(wave);
-          const bolt = new EnemyBullet(this.x, this.y, toPlayerAngle + Math.PI, 220, '#ffd23e', 12);
+          const bolt = new EnemyBullet(this.x, this.y, toPlayerAngle + Math.PI, 220, '#ffb454', 12);
           bolt.type = 'orb';
           bolt.radius = 6;
           bolt.life = 2.2;
@@ -625,12 +633,12 @@ class Enemy {
           const rr = 220 + Math.random() * 160;
           this.x = Math.max(this.radius, Math.min(width - this.radius, playerX + Math.cos(a) * rr));
           this.y = Math.max(this.radius, Math.min(height - this.radius, playerY + Math.sin(a) * rr));
-          window.particles.addShockwave(this.x, this.y, 55, '#a55cff', 4);
+          window.particles.addShockwave(this.x, this.y, 55, '#9a86ff', 4);
           this.teleportTimer = 2.0 + Math.random() * 1.5;
         }
         if (this.burstTimer <= 0) {
           [-0.28, 0, 0.28].forEach(o => {
-            const b = new EnemyBullet(this.x, this.y, toPlayerAngle + o, 300, '#a55cff', 16);
+            const b = new EnemyBullet(this.x, this.y, toPlayerAngle + o, 300, '#9a86ff', 16);
             b.type = 'orb';
             b.radius = 8;
             b.splitTimer = 0.7;
@@ -652,7 +660,7 @@ class Enemy {
           this.phaseTimer = 0;
           if (window.particles) {
             window.particles.addTrauma(0.65);
-            window.particles.emitRingShockwave(this.x, this.y, 160, this.attackPhase === 2 ? '#ff3d7f' : '#a55cff');
+            window.particles.emitRingShockwave(this.x, this.y, 160, this.attackPhase === 2 ? this.color : '#9a86ff');
           }
           if (window.chronoAudio) {
             try {
@@ -682,14 +690,14 @@ class Enemy {
             const count = 10;
             for (let i = 0; i < count; i++) {
               const bAngle = (i / count) * Math.PI * 2 + this.laserAngle;
-              bullets.push(new EnemyBullet(this.x, this.y, bAngle, 220, '#ff3d7f', 16));
+              bullets.push(new EnemyBullet(this.x, this.y, bAngle, 220, this.color, 16));
             }
           }
           if (tick % 8 === 0 && tick !== this.lastBossTick2) {
             this.lastBossTick2 = tick;
             // Spiral orbs
             const orbAngle = this.laserAngle * 2.2;
-            const b = new EnemyBullet(this.x, this.y, orbAngle, 240, '#a55cff', 18);
+            const b = new EnemyBullet(this.x, this.y, orbAngle, 240, '#9a86ff', 18);
             b.type = 'orb';
             bullets.push(b);
           }
@@ -702,7 +710,7 @@ class Enemy {
             this.lastBossTick = tick;
             // Slicing crescent waves
             for (let k = -1; k <= 1; k++) {
-              const b = new EnemyBullet(this.x, this.y, toPlayerAngle + k * 0.28, 380, '#ffd23e', 20);
+              const b = new EnemyBullet(this.x, this.y, toPlayerAngle + k * 0.28, 380, this.color, 20);
               b.type = 'wave';
               b.radius = 7;
               bullets.push(b);
@@ -713,7 +721,7 @@ class Enemy {
             // Cardinal 4-way cross laser barrage
             for (let c = 0; c < 4; c++) {
               const ca = this.laserAngle + (c * Math.PI) / 2;
-              const b = new EnemyBullet(this.x, this.y, ca, 280, '#a55cff', 18);
+              const b = new EnemyBullet(this.x, this.y, ca, 280, '#9a86ff', 18);
               b.type = 'orb';
               bullets.push(b);
             }
@@ -739,7 +747,7 @@ class Enemy {
             // Screen-wide swirling homing void seekers
             for (let s = 0; s < 2; s++) {
               const sa = this.laserAngle * 1.8 + s * Math.PI;
-              const b = new EnemyBullet(this.x, this.y, sa, 260, '#ff3d7f', 22);
+              const b = new EnemyBullet(this.x, this.y, sa, 260, this.color, 22);
               b.type = 'seeker';
               b.homing = true;
               b.turnRate = 0.85;
@@ -846,7 +854,7 @@ class EnemyBullet {
         this.splitTimer = -1;
         for (let i = -1; i <= 1; i++) {
           const a = Math.atan2(this.vy, this.vx) + i * 0.38;
-          const child = new EnemyBullet(this.x, this.y, a, 360, '#a55cff', 12);
+          const child = new EnemyBullet(this.x, this.y, a, 360, '#9a86ff', 12);
           child.type = 'orb-child';
           child.radius = 4;
           child.life = 2.8;

@@ -632,7 +632,7 @@ class ChronoGame {
     if (config.isBoss) {
       this.bossHud.classList.remove('hidden');
       const bossTier = config.bossTier || Math.max(1, Math.floor(this.wave / 10));
-      this.bossName.textContent = bossTier > 1 ? `Apex Overlord ${bossTier}` : 'Apex Overlord';
+      this.bossName.textContent = BOSSES[bossDesign(this.wave)].name + (bossTier > BOSSES.length ? ` ${'I'.repeat(Math.min(3, Math.ceil(bossTier / BOSSES.length)))}` : '');
       if (this.bossBarFill) this.bossBarFill.style.width = '100%';
       const boss = new Enemy(this.width / 2, -70, 'boss', this.wave);
       boss.hp *= 1 + (bossTier - 1) * 0.22;
@@ -642,7 +642,7 @@ class ChronoGame {
       this.bossRef = boss;
       this.waveTotalEnemies = 1;
       this.pendingSpawns = 0;
-      window.particles.addFloatingText(this.width / 2, this.height / 2, `APEX OVERLORD, WAVE ${this.wave}`, '#ff3d7f', 28, true);
+      window.particles.addFloatingText(this.width / 2, this.height / 2, this.bossName.textContent.toUpperCase(), BOSSES[bossDesign(this.wave)].color, 28, true);
       window.particles.addTrauma(0.7);
     } else {
       this.bossHud.classList.add('hidden');
@@ -1061,10 +1061,6 @@ class ChronoGame {
       else if (dropRoll < 0.20) this.orbs.push(new EnergyOrb(enemy.x, enemy.y, 1, 'multiplier'));
       else if (dropRoll < 0.23) this.orbs.push(new EnergyOrb(enemy.x, enemy.y, 1, 'shard'));
     }
-
-    if (this.combo >= 2) {
-      window.particles.addFloatingText(enemy.x, enemy.y, `x${this.combo} CHAIN!`, '#ffd23e', 16, true);
-    }
   }
 
   triggerParry() {
@@ -1088,7 +1084,7 @@ class ChronoGame {
     window.particles.addShockwave(p.x, p.y, p.empRadius, '#d79bff', 25);
     window.particles.addEmpField(p.x, p.y, p.empRadius);
     window.particles.emitSparks(p.x, p.y, 34, '#d79bff', 2.2);
-    window.particles.addFloatingText(p.x, p.y, 'EMP BLAST!', '#d79bff', 20, true);
+    window.particles.addFloatingText(p.x, p.y, 'EMP', '#c9d4ff', 14, true);
 
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
