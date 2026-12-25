@@ -278,6 +278,10 @@ class ChronoGame {
     this.waveTimer = 0;
     this.isBossWave = false;
     this.bossRef = null;
+    this.bossHud.classList.add('hidden');
+    this.pendingSpawns = 0; // enemies still queued by the last run must not join this one
+    this.waveTotalEnemies = 0;
+    this.spawnTimer = 0;
 
     this.xp = 0;
     this.xpNeeded = 10;

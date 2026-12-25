@@ -508,3 +508,9 @@ test('Early-Game Pacing & Wave 5 Difficulty Calibration', () => {
   assert.ok(dist.hunter >= 0.70, 'Hunters remain primary archetype (>= 70%) on Wave 5');
   assert.ok(dist.orbiter <= 0.30, 'Orbiters capped at <= 30% on Wave 5 to prevent bullet wall');
 });
+
+test('A new run or training never inherits enemies queued by the last run', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../public/js/game.js'), 'utf8');
+  const start = src.slice(src.indexOf('  startNewGame('), src.indexOf('  startTutorialSequence() {'));
+  assert.match(start, /this\.pendingSpawns = 0;/);
+});
