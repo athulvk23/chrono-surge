@@ -116,3 +116,11 @@ test('Balance: slashing through shots costs energy, so it is no free shield', ()
   t.slash(900, 360); // 20 for the slash leaves 8: enough to catch one shot
   assert.strictEqual([a, b].filter(s => s.isDeflected).length, 1);
 });
+test('Training: every step can be finished, and targets come back if they are destroyed', () => {
+  const t = arena(); t.G.startNewGame('vanguard', 'tutorial'); const G = t.G, foes = () => G.enemies.length;
+  G.setupTutorialStep(5); t.run(0.2); G.triggerEmp(); assert.strictEqual(G.tutorialStepIdx, 6);
+  assert.strictEqual(foes(), 2, 'the EMP leaves the Overdrive targets alone');
+  t.run(0.5); G.enemies = []; t.run(0.1); assert.strictEqual(foes(), 2, 'targets come back');
+  G.triggerOverdrive(); const e = G.enemies[1]; G.beginAim(); G.releaseAim(e.x, e.y); assert.strictEqual(G.tutorialStepIdx, 7);
+  t.run(0.5); if (G.state !== 'UPGRADE_SELECT') G.addXp(6); assert.strictEqual(G.state, 'UPGRADE_SELECT');
+});

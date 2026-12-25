@@ -1090,10 +1090,6 @@ class ChronoGame {
     window.particles.emitSparks(p.x, p.y, 34, '#d79bff', 2.2);
     window.particles.addFloatingText(p.x, p.y, 'EMP BLAST!', '#d79bff', 20, true);
 
-    if (this.gameMode === 'tutorial' && this.tutorialStepIdx === 5) {
-      this.advanceTutorialProgress(1);
-    }
-
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
       if (dist(p.x, p.y, b.x, b.y) <= p.empRadius) {
@@ -1137,6 +1133,9 @@ class ChronoGame {
         }
       }
     }
+
+    // Last, so the blast cannot hit the targets of the next training step
+    if (this.gameMode === 'tutorial' && this.tutorialStepIdx === 5) this.advanceTutorialProgress(1);
   }
 
   triggerOverdrive() {
@@ -1494,6 +1493,9 @@ class ChronoGame {
 
     // Tutorial progression checks for continuous actions
     if (this.gameMode === 'tutorial') {
+      // Training can never get stuck: targets come back, and Overdrive stays charged for its step
+      if ([1, 2, 4, 5, 6].includes(this.tutorialStepIdx) && !this.enemies.length) this.setupTutorialStep(this.tutorialStepIdx);
+      if (this.tutorialStepIdx === 6 && !this.player.isOverdrive) this.player.overdriveCharge = 100;
       if (this.tutorialStepIdx === 0 && moved) {
         this.advanceTutorialProgress(rawDt * 65);
       } else if (this.tutorialStepIdx === 2) {
