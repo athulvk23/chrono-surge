@@ -1,99 +1,96 @@
-# ⚡ CHRONO SURGE: BEGINNING ⚡
-*A Fast-Paced Futuristic Arena Action Roguelite with Real-Time Vector Slicing & Time Dilation*
+# Chrono Surge
+
+**Slow time. Line up the cut. Let go.** A free arena action game that runs in your browser, on a computer or a phone.
+
+### [▶ Play it now](https://athulvk23.github.io/chrono-surge/)
 
 [![Chrono Surge CI](https://github.com/athulvk23/chrono-surge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/athulvk23/chrono-surge/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-cyan.svg)](LICENSE)
-[![Platform: Web & Mobile](https://img.shields.io/badge/Platform-Web%20%7C%20Mobile%20PWA-00f0ff.svg)](#)
 
----
+![Main menu with the player's ship](docs/screenshots/chrono-surge-1-menu.png)
 
-## 🎮 Overview
+## What it is
 
-In **Chrono Surge: Beginning**, you are a cybernetic combat operative wielding an experimental Chrono-Core capable of manipulating local spacetime. Fight through relentless anomaly swarms, bend time to forecast incoming projectile trajectories, and execute lethal **Hyper-Slashes** across the arena.
+You fly a small ship against waves of enemy warships. Hold to slow time, aim a slash through as many enemies as you can, and let go to cut them all at once. It rewards timing over fast tapping.
 
-Designed from the ground up for seamless play on **both desktop (keyboard/mouse/gamepad) and smartphones/tablets (responsive dual-zone touch controls)**.
+## What is inside
 
----
+- **Slow time and slash:** aiming uses time energy, so choose your moment
+- **20 wave powers:** pick one after each wave. Five are fired by you: Missile Swarm, Black Hole, Time Stop, Mega Laser and Barrier. You can carry three of those at once, and the rest are always on
+- **Five bosses:** one every ten waves, each with three phases: Iron Tyrant, Leviathan, Black Seraph, The Citadel and Event Horizon
+- **Parry, EMP and Overdrive:** send shots back, clear the space around you, or slash for free
+- **Six ships, six skill branches and achievements** to unlock
+- **Endless run, daily run and training**
+- **Sound made in the browser** with Web Audio, with no sound files
 
-## 🚀 Key Features
+## Photos
 
-- **Chrono Stasis & Time Dilation**: Hold left click or touch-drag on the arena to dilate time to 12% speed, predicting enemy vectors and lining up devastating multi-target dash cuts.
-- **Hyper-Slash Kinetic Combat**: Release time dilation to slice through enemies at lightspeed, deflecting hostile projectiles back at their origin.
-- **EMP Repulse**: Trigger an instantaneous high-energy shockwave to dissolve incoming bullet storms and knock back swarming anomalies.
-- **Chrono Overdrive Ultimate**: Charge the core to 100% and unleash the Judgement Cut multi-slash ultimate.
-- **10-Step Interactive Tutorial**: Complete with live drone targets, progressive skill checks, visual UI highlights, and persistent certification.
-- **Full Progression Ecosystem**:
-  - **The Armory**: 6 unlockable vessel hulls (`default_cyan`, `crimson_eclipse`, `solar_valkyrie`, `void_phantom`, `neon_hyperion`, `omega_chronos`) rendered with unique 2D geometry and a live preview.
-  - **Skill Tree**: 6 upgrade branches (`chrono_mastery`, `offensive_systems`, `defensive_systems`, `mobility_thrusters`, `energy_efficiency`, `overdrive_catalyst`) with prerequisite tracking.
-  - **Achievements**: 9 distinct combat feats rewarding Chrono Shards.
-- **Game Modes**:
-  - **Endless Survival**: Scaling waves with boss encounters every 10 waves (Apex Overlords with multi-phase mechanics).
-  - **Daily Challenge**: Deterministic global seed based on UTC date with special combat modifiers.
-  - **Training Facility**: Replayable interactive combat certification.
-- **Full Backend & Global Leaderboards**:
-  - Production Node.js HTTP server with atomic JSON database engine (`data/db.json` + `db.json.bak` fallback).
-  - JWT token authentication, owner-isolated cloud profile syncing, and anti-cheat validation.
-- **Procedural Synth Audio Engine**: Web Audio API synthesizer with dynamic music, sfx, and real-time low-pass bullet-time filters.
+| A fight | Choosing a power |
+|---|---|
+| ![A wave 9 fight](docs/screenshots/chrono-surge-2-fight.png) | ![Choosing a power after a wave](docs/screenshots/chrono-surge-3-powers.png) |
+| **Mega Laser** | **Black Seraph, a boss** |
+| ![The Mega Laser power](docs/screenshots/chrono-surge-4-mega-laser.png) | ![The Black Seraph boss](docs/screenshots/chrono-surge-5-boss.png) |
 
----
+Touch controls in a phone-sized window:
 
-## 🕹️ Controls
+![Touch controls](docs/screenshots/chrono-surge-6-phone.png)
 
-| Action | Desktop (Keyboard/Mouse) | Mobile / Tablet Touch | Gamepad (Xbox / PS) |
-|---|---|---|---|
-| **Movement** | `W`, `A`, `S`, `D` / Arrow Keys | Left Virtual Joystick | Left Analog Stick |
-| **Primary Pulse Cannon** | `E` (or rebindable) | Tap / Hold `[PULSE]` Button | `X` / Square |
-| **Time Dilation (Slow-Mo)** | Hold `Left Mouse Button` | Touch & Drag Right Aim Zone | Hold `RT` / `RB` (R2/R1) |
-| **Hyper-Slash Dash** | Release `Left Mouse Button` | Release Right Aim Zone | Release `RT` / `RB` |
-| **EMP Repulse Shockwave** | `Spacebar` / `Right Mouse Button` | Tap `[EMP]` Button | `A` / Cross or `LT` |
-| **Chrono Overdrive** | `F` or `Q` | Tap `[OVERDRIVE]` Button | `Y` / Triangle |
-| **Pause / Resume** | `Escape` | Tap `[II]` HUD Button | `Start` / Menu |
+## Controls
 
-*All keyboard controls are fully remappable from **Settings → Control Bindings**.*
+| Action | Keyboard and mouse | Touch |
+|---|---|---|
+| Move | `W` `A` `S` `D` or arrow keys | Left joystick |
+| Slow time and aim | Hold the left mouse button | Hold and drag |
+| Slash | Let go | Let go |
+| Pulse gun | `E` | Pulse |
+| Parry | `Q` | Parry |
+| EMP | `Space` | EMP |
+| Overdrive, when full | `F` | Overdrive |
+| Wave powers | `1` `2` `3` | Tap the power |
+| Pause | `Esc` | Pause |
 
----
+Gamepads work too. You can change the main keys in **Settings**.
 
-## 📦 Quick Start & Local Execution
+## Run it yourself
 
-### Prerequisites
-- Node.js 18.0.0 or higher.
-- Modern web browser (Chrome, Safari, Firefox, Edge).
+You need [Node.js](https://nodejs.org) 18 or newer. There are no packages to install.
 
-### 1. Run the Game Server
 ```bash
-# Start the production server
+git clone https://github.com/athulvk23/chrono-surge.git
+cd chrono-surge
 npm start
 ```
-The game will start and bind to `http://localhost:3000`. Open the URL in your browser or on your phone connected to the same local network!
 
-### 2. Run Automated Verification Tests
+Open <http://localhost:3000>. To run the automated tests:
+
 ```bash
 npm test
 ```
-Executes all 10 unit and integration tests across gameplay mechanics, progression rules, API endpoints, authentication, and anti-cheat systems.
 
----
+They cover fighting, powers, balance, training, accounts and score checks.
 
-## 📱 Mobile Installation (PWA)
+To put the game on your phone's home screen, open the play link and choose **Add to Home Screen** in the browser menu.
 
-Chrono Surge is a certified Progressive Web App:
-- **iOS (Safari)**: Open the game URL, tap the **Share** button, and select **Add to Home Screen**.
-- **Android (Chrome)**: Tap the **Menu** (three dots) and select **Install App** or **Add to Home Screen**.
+## Built with
 
-The game will launch in fullscreen borderless mode with dedicated touch controls.
+JavaScript, HTML5 Canvas, Web Audio and a Node.js server without a framework.
 
----
+| Folder | What it holds |
+|---|---|
+| `public/` | The game, which is also what the play link serves |
+| `server.js` | Optional server for accounts, saved profiles and the leaderboard |
+| `tests/` | Automated tests |
+| `docs/` | Design and technical notes |
 
-## 🛡️ Anti-Cheat & Security
+The play link runs without this server, so progress is saved on your device. When you run the server, it stores salted password hashes, limits repeated requests and rejects impossible scores.
 
-The server verifies all submitted combat runs through strict validation gates:
-- Rejection of impossible survival-to-score acceleration.
-- Rejection of kill rates exceeding physical combat capabilities ($> 15\text{ kills/sec}$).
-- Rate-limiting on authentication and submission endpoints.
-- Timing-safe HMAC SHA-256 password hashing with cryptographic per-user salting.
-- Strict owner isolation preventing cross-account profile tampering.
+## AI used
 
----
+This game was built with help from AI tools:
 
-## 📄 License
-MIT License. © 2026 Athul Viswakumar. See LICENSE for details.
+- **Google Antigravity:** early versions of the game
+- **Claude Code (Claude Opus):** the redesign, new ships, bosses and powers, bug fixes, tests and this README
+
+## License
+
+MIT. © 2026 Athul Viswakumar. See [LICENSE](LICENSE).
