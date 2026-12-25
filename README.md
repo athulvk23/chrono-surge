@@ -96,4 +96,4 @@ The server verifies all submitted combat runs through strict validation gates:
 ---
 
 ## 📄 License
-MIT License. Antigravity Game Studios © 2026.
+MIT License. © 2026 Athul Viswakumar. See LICENSE for details.
