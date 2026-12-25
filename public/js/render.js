@@ -427,7 +427,7 @@ Enemy.prototype.render = function (ctx) {
   if (this.type === 'boss') drawBoss(ctx, this, c); else (FOES[this.type] || FOES.hunter)(ctx, r, c, this);
   ctx.restore();
   const hit = 1 - (now - seen.hit) / 110;
-  if (hit > 0) glow(ctx, 0, 0, r * 1.9, INK.bone, hit * 0.9);
+  if (hit > 0) glow(ctx, 0, 0, r * 1.9, INK.bone, hit * (this.isBoss ? 0.25 : 0.9));
   ctx.globalAlpha = 1;
 
   if (this.isElite) { ctx.setLineDash([r * 0.9, r * 0.5]); ctx.lineDashOffset = (now * 0.03) % (r * 1.4); ring(ctx, 0, 0, r * 1.8, INK.amber, 2.5); ctx.setLineDash([]); }
@@ -567,8 +567,8 @@ ParticleEngine.prototype.render = function (ctx, width, height, playerX, playerY
     line(ctx, -q * 1.1, 0, q * 1.1, 0, INK.bone, 1.5);
     ctx.restore();
   }
-  // Sparks streak along their direction of travel
-  ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
+  // Sparks streak along their direction of travel. Drawn normally, not added up, so a dense burst never turns white
+  ctx.lineCap = 'round';
   for (const p of this.particles) {
     const l = Math.max(0, p.life === undefined || Number.isNaN(p.life) ? 1 : p.life);
     ctx.globalAlpha = l;
